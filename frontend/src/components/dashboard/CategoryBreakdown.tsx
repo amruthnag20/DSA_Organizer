@@ -4,12 +4,14 @@ interface CategoryBreakdownProps {
   categoryCounts: Record<string, number>;
   mostPracticed: [string, number][];
   leastPracticed: [string, number][];
+  onSelectCategory?: (category: string) => void;
 }
 
 export const CategoryBreakdown: React.FC<CategoryBreakdownProps> = ({
   categoryCounts,
   mostPracticed,
   leastPracticed,
+  onSelectCategory,
 }) => {
   // Sort all categories: count descending, then alphabetical
   const allCategories = Object.entries(categoryCounts).sort((a, b) => {
@@ -33,10 +35,16 @@ export const CategoryBreakdown: React.FC<CategoryBreakdownProps> = ({
           <div className="highlight-tags">
             {mostPracticed.length > 0 ? (
               mostPracticed.map(([cat, count]) => (
-                <div key={cat} className="category-tag most-tag">
+                <button
+                  key={cat}
+                  type="button"
+                  className="category-tag most-tag clickable-tag"
+                  onClick={() => onSelectCategory?.(cat)}
+                  title={`View problems in ${cat}`}
+                >
                   <span className="cat-name">{cat}</span>
                   <span className="cat-count">{count}</span>
-                </div>
+                </button>
               ))
             ) : (
               <span className="empty-subtext">No categories recorded</span>
@@ -49,10 +57,16 @@ export const CategoryBreakdown: React.FC<CategoryBreakdownProps> = ({
           <div className="highlight-tags">
             {leastPracticed.length > 0 ? (
               leastPracticed.map(([cat, count]) => (
-                <div key={cat} className="category-tag least-tag">
+                <button
+                  key={cat}
+                  type="button"
+                  className="category-tag least-tag clickable-tag"
+                  onClick={() => onSelectCategory?.(cat)}
+                  title={`View problems in ${cat}`}
+                >
                   <span className="cat-name">{cat}</span>
                   <span className="cat-count">{count}</span>
-                </div>
+                </button>
               ))
             ) : (
               <span className="empty-subtext">No categories recorded</span>
@@ -74,8 +88,22 @@ export const CategoryBreakdown: React.FC<CategoryBreakdownProps> = ({
           <tbody>
             {allCategories.length > 0 ? (
               allCategories.map(([cat, count]) => (
-                <tr key={cat}>
-                  <td className="category-cell">{cat}</td>
+                <tr
+                  key={cat}
+                  className="clickable-category-row"
+                  onClick={() => onSelectCategory?.(cat)}
+                  title={`Click to view problems in ${cat}`}
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onSelectCategory?.(cat);
+                    }
+                  }}
+                >
+                  <td className="category-cell">
+                    <span className="category-name-link">{cat}</span>
+                  </td>
                   <td className="count-cell" style={{ textAlign: "right" }}>
                     <span className="count-pill">{count}</span>
                   </td>

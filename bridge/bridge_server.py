@@ -218,6 +218,32 @@ def handle_save_custom_tag(args: dict) -> dict:
     return {"success": ok, "message": msg}
 
 
+def handle_get_category_view(args: dict) -> dict:
+    """Get category view data for a specified category."""
+    category = args.get("category", "")
+    repo_path = args.get("repo_path")
+    if not repo_path:
+        config, err = backend.load_config()
+        if err or not config:
+            return {"success": False, "error": err or "No configuration found"}
+        repo_path = config.get("repository_path") or config.get("repository")
+
+    return backend.get_category_view(repo_path, category)
+
+
+def handle_get_problem_details(args: dict) -> dict:
+    """Safely fetch problem details and solution code for a problem file."""
+    file_path = args.get("file_path") or args.get("rel_path") or ""
+    repo_path = args.get("repo_path")
+    if not repo_path:
+        config, err = backend.load_config()
+        if err or not config:
+            return {"success": False, "error": err or "No configuration found", "problem": None}
+        repo_path = config.get("repository_path") or config.get("repository")
+
+    return backend.get_problem_details(file_path, repo_path)
+
+
 # ---------------------------------------------------------------------------
 # Command dispatch table
 # ---------------------------------------------------------------------------
@@ -239,6 +265,8 @@ COMMANDS = {
     "save_custom_platform":   handle_save_custom_platform,
     "save_custom_category":   handle_save_custom_category,
     "save_custom_tag":        handle_save_custom_tag,
+    "get_category_view":      handle_get_category_view,
+    "get_problem_details":    handle_get_problem_details,
 }
 
 

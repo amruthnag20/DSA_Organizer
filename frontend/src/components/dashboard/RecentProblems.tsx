@@ -3,9 +3,10 @@ import type { ProblemRecord } from "../../bridge";
 
 interface RecentProblemsProps {
   problems: ProblemRecord[];
+  onSelectProblem?: (problem: ProblemRecord) => void;
 }
 
-export const RecentProblems: React.FC<RecentProblemsProps> = ({ problems }) => {
+export const RecentProblems: React.FC<RecentProblemsProps> = ({ problems, onSelectProblem }) => {
   return (
     <div className="dashboard-panel recent-panel">
       <div className="panel-header">
@@ -26,13 +27,26 @@ export const RecentProblems: React.FC<RecentProblemsProps> = ({ problems }) => {
           <tbody>
             {problems.length > 0 ? (
               problems.map((p, idx) => (
-                <tr key={`${p.file_path || p.rel_path}-${idx}`} className="recent-row">
+                <tr
+                  key={`${p.file_path || p.rel_path}-${idx}`}
+                  className="recent-row clickable-problem-row"
+                  onClick={() => onSelectProblem?.(p)}
+                  title={`Click to view read-only solution for '${p.title || "Untitled"}'`}
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onSelectProblem?.(p);
+                    }
+                  }}
+                >
                   <td className="title-cell" title={p.title || "Untitled"}>
                     <div className="problem-title-box">
                       <span className="problem-title">{p.title || "Untitled"}</span>
                       {p.language && (
                         <span className="lang-badge">{p.language}</span>
                       )}
+                      <span className="click-hint-badge">View</span>
                     </div>
                   </td>
                   <td className="category-cell">

@@ -3,19 +3,23 @@ import {
   getDashboardStats,
   scanRepository,
   type DashboardStats,
+  type ProblemRecord,
 } from "../bridge";
 import { StatCard } from "../components/dashboard/StatCard";
 import { CategoryBreakdown } from "../components/dashboard/CategoryBreakdown";
 import { RecentProblems } from "../components/dashboard/RecentProblems";
 import { ActivityHeatmap } from "../components/dashboard/ActivityHeatmap";
 import { AddProblemModal } from "../components/dashboard/AddProblemModal";
+import { CategoryDetailView } from "../components/dashboard/CategoryDetailView";
+import { ProblemDetailModal } from "../components/dashboard/ProblemDetailModal";
 
 interface HomeProps {
   repoPath?: string;
   onNavigateToRepo?: () => void;
+  resetViewTrigger?: number;
 }
 
-export const Home: React.FC<HomeProps> = ({ repoPath }) => {
+export const Home: React.FC<HomeProps> = ({ repoPath, resetViewTrigger }) => {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [rescanLoading, setRescanLoading] = useState<boolean>(false);
@@ -25,6 +29,20 @@ export const Home: React.FC<HomeProps> = ({ repoPath }) => {
     type: "info" | "success" | "error";
     message: string;
   } | null>(null);
+
+  // Navigation states for Category View and Problem Detail
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedProblem, setSelectedProblem] = useState<ProblemRecord | null>(null);
+  const [isDetailOpen, setIsDetailOpen] = useState<boolean>(false);
+
+  // If user clicks sidebar 'Home', reset subview navigation to root dashboard
+  useEffect(() => {
+    if (resetViewTrigger !== undefined) {
+      setSelectedCategory(null);
+      setSelectedProblem(null);
+      setIsDetailOpen(false);
+    }
+  }, [resetViewTrigger]);
 
   const fetchStats = useCallback(async () => {
     setLoading(true);
@@ -59,15 +77,19 @@ export const Home: React.FC<HomeProps> = ({ repoPath }) => {
           type: "success",
           message: `Rescan complete: ${total} problem${total === 1 ? "" : "s"} recognized.`,
         });
-        // Refresh dashboard data
+        // Refresh dashboard data across all cards, categories, recent problems, and heatmap
         const statsResp = await getDashboardStats(repoPath);
         if (statsResp.ok && statsResp.data && statsResp.data.success) {
           setStats(statsResp.data);
         }
       } else {
+        const err =
+          scanResp.error ||
+          scanResp.data?.error ||
+          "Rescan failed. Check configured repository path.";
         setActionNotice({
           type: "error",
-          message: `Rescan failed: ${scanResp.error || scanResp.data?.error || "Unknown error"}`,
+          message: `Rescan failed: ${err}`,
         });
       }
     } catch (err: unknown) {
@@ -89,6 +111,11 @@ export const Home: React.FC<HomeProps> = ({ repoPath }) => {
     });
     // Refresh authoritative backend statistics
     await fetchStats();
+  };
+
+  const handleOpenProblem = (problem: ProblemRecord) => {
+    setSelectedProblem(problem);
+    setIsDetailOpen(true);
   };
 
   if (loading && !stats) {
@@ -119,116 +146,134 @@ export const Home: React.FC<HomeProps> = ({ repoPath }) => {
 
   return (
     <div className="home-dashboard">
-      {/* Top Bar: Title + Actions */}
-      <div className="home-topbar">
-        <div className="topbar-title-box">
-          <h1 className="home-page-title">DSA Practice Overview</h1>
-          <p className="home-page-subtitle">
-            Real repository statistics and recorded activity
-          </p>
-        </div>
-
-        <div className="topbar-actions">
-          <button
-            className="action-btn primary-action-btn"
-            onClick={handleAddProblem}
-            id="btn-add-problem"
-          >
-            + Add New Problem
-          </button>
-          <button
-            className="action-btn secondary-action-btn"
-            onClick={handleRescan}
-            disabled={rescanLoading}
-            id="btn-rescan"
-          >
-            {rescanLoading ? "Scanning..." : "↺ Rescan"}
-          </button>
-        </div>
-      </div>
-
-      {/* Action Notification Banner */}
-      {actionNotice && (
-        <div className={`action-notice notice-${actionNotice.type}`}>
-          <span className="notice-text">{actionNotice.message}</span>
-          <button
-            className="notice-close-btn"
-            onClick={() => setActionNotice(null)}
-          >
-            ✕
-          </button>
-        </div>
-      )}
-
-      {/* 4 Stat Cards Row */}
-      <div className="stats-cards-grid">
-        <StatCard
-          title="Total Problems"
-          value={stats?.total_problems ?? 0}
-          subtitle="Recognized solutions"
-          accentColor="var(--text-primary)"
+      {/* If a category is selected, render CategoryDetailView */}
+      {selectedCategory ? (
+        <CategoryDetailView
+          category={selectedCategory}
+          repoPath={repoPath}
+          onBackToHome={() => setSelectedCategory(null)}
+          onSelectProblem={handleOpenProblem}
+          onAddProblem={handleAddProblem}
         />
-        <StatCard
-          title="This Week"
-          value={stats?.this_week ?? 0}
-          subtitle="Mon → Sun activity"
-          accentColor="var(--accent)"
-        />
-        <StatCard
-          title="This Month"
-          value={stats?.this_month ?? 0}
-          subtitle="Current calendar month"
-          accentColor="var(--accent-subtle)"
-        />
-        <StatCard
-          title="Current Streak"
-          value={`${stats?.current_streak ?? 0} ${
-            stats?.current_streak === 1 ? "day" : "days"
-          }`}
-          subtitle={`Best: ${stats?.longest_streak ?? 0} ${
-            stats?.longest_streak === 1 ? "day" : "days"
-          }`}
-          accentColor="var(--success)"
-        />
-      </div>
-
-      {/* Main Content Area: Data vs Empty State */}
-      {isRepoEmpty ? (
-        <div className="empty-repo-card">
-          <div className="empty-repo-icon">📂</div>
-          <h2 className="empty-repo-title">No DSA problems found in repository</h2>
-          <p className="empty-repo-description">
-            Add your first DSA problem to start building your recorded repository
-            activity and dashboard metrics.
-          </p>
-          <div className="empty-repo-actions">
-            <button
-              className="action-btn primary-action-btn"
-              onClick={handleAddProblem}
-            >
-              + Add First Problem
-            </button>
-            <button
-              className="action-btn secondary-action-btn"
-              onClick={handleRescan}
-            >
-              ↺ Rescan Repository
-            </button>
-          </div>
-        </div>
       ) : (
-        <div className="dashboard-middle-row">
-          <CategoryBreakdown
-            categoryCounts={stats.category_counts || {}}
-            mostPracticed={stats.most_practiced_categories || []}
-            leastPracticed={stats.least_practiced_categories || []}
-          />
-          <RecentProblems problems={stats.recent_problems || []} />
-        </div>
-      )}
+        <>
+          {/* Top Bar: Title + Actions */}
+          <div className="home-topbar">
+            <div className="topbar-title-box">
+              <h1 className="home-page-title">DSA Practice Overview</h1>
+              <p className="home-page-subtitle">
+                Real repository statistics and recorded activity
+              </p>
+            </div>
 
-      {/* Bottom Panel: Activity Heatmap */}
-      <ActivityHeatmap heatmapWeeks={stats?.heatmap_weeks || []} />
+            <div className="topbar-actions">
+              <button
+                className="action-btn primary-action-btn"
+                onClick={handleAddProblem}
+                id="btn-add-problem"
+              >
+                + Add New Problem
+              </button>
+              <button
+                className="action-btn secondary-action-btn"
+                onClick={handleRescan}
+                disabled={rescanLoading}
+                id="btn-rescan"
+              >
+                {rescanLoading ? "Rescanning..." : "↺ Rescan"}
+              </button>
+            </div>
+          </div>
+
+          {/* Action Notification Banner */}
+          {actionNotice && (
+            <div className={`action-notice notice-${actionNotice.type}`}>
+              <span className="notice-text">{actionNotice.message}</span>
+              <button
+                className="notice-close-btn"
+                onClick={() => setActionNotice(null)}
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
+          {/* 4 Stat Cards Row */}
+          <div className="stats-cards-grid">
+            <StatCard
+              title="Total Problems"
+              value={stats?.total_problems ?? 0}
+              subtitle="Recognized solutions"
+              accentColor="var(--text-primary)"
+            />
+            <StatCard
+              title="This Week"
+              value={stats?.this_week ?? 0}
+              subtitle="Mon → Sun activity"
+              accentColor="var(--accent)"
+            />
+            <StatCard
+              title="This Month"
+              value={stats?.this_month ?? 0}
+              subtitle="Current calendar month"
+              accentColor="var(--accent-subtle)"
+            />
+            <StatCard
+              title="Current Streak"
+              value={`${stats?.current_streak ?? 0} ${
+                stats?.current_streak === 1 ? "day" : "days"
+              }`}
+              subtitle={`Best: ${stats?.longest_streak ?? 0} ${
+                stats?.longest_streak === 1 ? "day" : "days"
+              }`}
+              accentColor="var(--success)"
+            />
+          </div>
+
+          {/* Main Content Area: Data vs Empty State */}
+          {isRepoEmpty ? (
+            <div className="empty-repo-card">
+              <div className="empty-repo-icon">📂</div>
+              <h2 className="empty-repo-title">No DSA problems found in repository</h2>
+              <p className="empty-repo-description">
+                Add your first DSA problem to start building your recorded repository
+                activity and dashboard metrics.
+              </p>
+              <div className="empty-repo-actions">
+                <button
+                  className="action-btn primary-action-btn"
+                  onClick={handleAddProblem}
+                >
+                  + Add First Problem
+                </button>
+                <button
+                  className="action-btn secondary-action-btn"
+                  onClick={handleRescan}
+                  disabled={rescanLoading}
+                >
+                  {rescanLoading ? "Rescanning..." : "↺ Rescan Repository"}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="dashboard-middle-row">
+              <CategoryBreakdown
+                categoryCounts={stats.category_counts || {}}
+                mostPracticed={stats.most_practiced_categories || []}
+                leastPracticed={stats.least_practiced_categories || []}
+                onSelectCategory={(cat) => setSelectedCategory(cat)}
+              />
+              <RecentProblems
+                problems={stats.recent_problems || []}
+                onSelectProblem={handleOpenProblem}
+              />
+            </div>
+          )}
+
+          {/* Bottom Panel: Activity Heatmap */}
+          <ActivityHeatmap heatmapWeeks={stats?.heatmap_weeks || []} />
+        </>
+      )}
 
       {/* Add Problem Desktop Modal */}
       <AddProblemModal
@@ -236,6 +281,19 @@ export const Home: React.FC<HomeProps> = ({ repoPath }) => {
         onClose={() => setIsAddModalOpen(false)}
         onSuccess={handleAddProblemSuccess}
         repoPath={repoPath}
+        initialCategory={selectedCategory || undefined}
+      />
+
+      {/* Read-Only Problem Detail Modal */}
+      <ProblemDetailModal
+        isOpen={isDetailOpen}
+        onClose={() => {
+          setIsDetailOpen(false);
+          setSelectedProblem(null);
+        }}
+        filePath={selectedProblem?.file_path || selectedProblem?.rel_path || null}
+        repoPath={repoPath}
+        initialTitle={selectedProblem?.title}
       />
     </div>
   );

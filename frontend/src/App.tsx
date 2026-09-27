@@ -10,6 +10,7 @@ export const App: React.FC = () => {
   const [config, setConfig] = useState<ProjectConfig | null>(null);
   const [repoPathDisplay, setRepoPathDisplay] = useState<string>("Loading...");
   const [notice, setNotice] = useState<string | null>(null);
+  const [homeResetCounter, setHomeResetCounter] = useState<number>(0);
 
   useEffect(() => {
     async function init() {
@@ -34,6 +35,7 @@ export const App: React.FC = () => {
   const handleNavClick = (tab: ActiveTab) => {
     if (tab === "home") {
       setActiveTab("home");
+      setHomeResetCounter((c) => c + 1);
     } else if (tab === "search") {
       setNotice("Search is temporarily unavailable in this build.");
     } else if (tab === "repo") {
@@ -105,6 +107,7 @@ export const App: React.FC = () => {
         <Home
           repoPath={config?.repository_path || config?.repository}
           onNavigateToRepo={() => handleNavClick("repo")}
+          resetViewTrigger={homeResetCounter}
         />
       </main>
     </div>

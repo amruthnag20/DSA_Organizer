@@ -70,6 +70,51 @@ export interface ProblemRecord {
   added_date?: string;
   parsed_date?: string | null;
   formatted_date?: string;
+  importance?: string | number;
+  tags?: string;
+  concepts?: string;
+  data_structures?: string;
+}
+
+/** Result from get_category_view bridge command. */
+export interface CategoryViewResult {
+  success: boolean;
+  category: string;
+  problem_count: number;
+  platform_counts: Record<string, number>;
+  language_counts: Record<string, number>;
+  latest_added: string | null;
+  problems: ProblemRecord[];
+  error?: string | null;
+}
+
+/** Complete read-only problem details including source code and metadata. */
+export interface ProblemDetail {
+  file_path: string;
+  rel_path: string;
+  filename: string;
+  title: string;
+  platform: string;
+  language: string;
+  category: string;
+  concepts?: string;
+  data_structures?: string;
+  tags?: string;
+  importance?: string | number;
+  time_complexity?: string;
+  space_complexity?: string;
+  added_date?: string;
+  formatted_date?: string;
+  description?: string;
+  solution_code: string;
+  valid_header?: boolean;
+}
+
+/** Result from get_problem_details bridge command. */
+export interface ProblemDetailResult {
+  success: boolean;
+  error?: string | null;
+  problem: ProblemDetail | null;
 }
 
 /** Single day data point inside a 12-week activity heatmap. */
@@ -287,4 +332,26 @@ export async function saveCustomTag(
   name: string
 ): Promise<BridgeResponse<{ success: boolean; message: string }>> {
   return callBridge("save_custom_tag", { name });
+}
+
+/** Get category-focused view data with normalized category matching. */
+export async function getCategoryView(
+  category: string,
+  repoPath?: string
+): Promise<BridgeResponse<CategoryViewResult>> {
+  return callBridge("get_category_view", {
+    category,
+    ...(repoPath ? { repo_path: repoPath } : {}),
+  });
+}
+
+/** Safely fetch read-only problem details and solution code. */
+export async function getProblemDetails(
+  filePath: string,
+  repoPath?: string
+): Promise<BridgeResponse<ProblemDetailResult>> {
+  return callBridge("get_problem_details", {
+    file_path: filePath,
+    ...(repoPath ? { repo_path: repoPath } : {}),
+  });
 }

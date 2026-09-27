@@ -3511,7 +3511,11 @@ def validate_file_for_open(repo_path: "str | Path", file_path: "str | Path") -> 
     if not file_path:
         return False, "File path is required.", None
 
-    target = Path(file_path).resolve()
+    path_obj = Path(file_path)
+    if not path_obj.is_absolute() and repo_path:
+        target = (Path(repo_path) / path_obj).resolve()
+    else:
+        target = path_obj.resolve()
 
     if not target.exists() or not target.is_file():
         return False, f"File no longer exists: {target.name}\nRun Rescan Repository to refresh the index.", None
@@ -3528,6 +3532,67 @@ def validate_file_for_open(repo_path: "str | Path", file_path: "str | Path") -> 
         return False, f"Unsupported file extension '{target.suffix}'. Only .cpp, .java, and .py files can be opened.", None
 
     return True, "File valid.", target
+
+
+def get_problem_details(
+    file_path: "str | Path",
+    repo_path: Optional["str | Path"] = None,
+) -> Dict[str, Any]:
+    """
+    Safely load problem metadata and solution code for read-only in-app viewing.
+    Validates file existence, repository boundaries, and supported extensions.
+    """
+    if not repo_path:
+        config, _ = load_config()
+        if config:
+            repo_path = config.get("repository_path") or config.get("repository")
+
+    if not repo_path:
+        return {"success": False, "error": "No configured repository path.", "problem": None}
+
+    is_val, val_msg, valid_path = validate_file_for_open(repo_path, file_path)
+    if not is_val or not valid_path:
+        return {"success": False, "error": val_msg, "problem": None}
+
+    meta = parse_problem_metadata(valid_path)
+    if not meta.get("valid_header") and meta.get("error"):
+        return {"success": False, "error": meta["error"], "problem": None}
+
+    try:
+        rel_path = str(valid_path.relative_to(Path(repo_path).resolve()))
+    except Exception:
+        rel_path = valid_path.name
+
+    raw_date = meta.get("added_date", "")
+    parsed_dt = parse_date_safely(raw_date)
+    formatted_date = parsed_dt.strftime("%B %d, %Y") if parsed_dt else raw_date
+
+    problem_data = {
+        "file_path": str(valid_path),
+        "rel_path": rel_path,
+        "filename": valid_path.name,
+        "title": meta.get("title") or valid_path.stem,
+        "platform": meta.get("platform", ""),
+        "language": meta.get("language") or ("C++" if valid_path.suffix == ".cpp" else ("Java" if valid_path.suffix == ".java" else "Python")),
+        "category": meta.get("category", ""),
+        "concepts": meta.get("concepts", ""),
+        "data_structures": meta.get("data_structures", ""),
+        "tags": meta.get("tags", ""),
+        "importance": str(meta.get("importance", "")),
+        "time_complexity": meta.get("time_complexity", ""),
+        "space_complexity": meta.get("space_complexity", ""),
+        "added_date": raw_date,
+        "formatted_date": formatted_date,
+        "description": meta.get("description", ""),
+        "solution_code": meta.get("solution_code", ""),
+        "valid_header": meta.get("valid_header", False),
+    }
+
+    return {
+        "success": True,
+        "error": None,
+        "problem": problem_data,
+    }
 
 
 def open_file_with_system(file_path: "str | Path", repo_path: Optional["str | Path"] = None) -> Tuple[bool, str]:

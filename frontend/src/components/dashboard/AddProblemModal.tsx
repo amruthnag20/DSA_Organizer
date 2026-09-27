@@ -13,6 +13,7 @@ interface AddProblemModalProps {
   onClose: () => void;
   onSuccess: (filePath: string, title: string, category: string) => void;
   repoPath?: string;
+  initialCategory?: string;
 }
 
 export const AddProblemModal: React.FC<AddProblemModalProps> = ({
@@ -20,13 +21,14 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
   onClose,
   onSuccess,
   repoPath,
+  initialCategory,
 }) => {
   // Form State
   const [title, setTitle] = useState("");
   const [platform, setPlatform] = useState("LeetCode");
   const [customPlatform, setCustomPlatform] = useState("");
   const [language, setLanguage] = useState("C++");
-  const [category, setCategory] = useState("Arrays");
+  const [category, setCategory] = useState(initialCategory || "Arrays");
   const [newCustomCategory, setNewCustomCategory] = useState("");
   const [showAddCategory, setShowAddCategory] = useState(false);
   const [description, setDescription] = useState("");
@@ -90,6 +92,9 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
     // Reset error / success
     setError(null);
     setSuccessMsg(null);
+    if (initialCategory) {
+      setCategory(initialCategory);
+    }
 
     async function loadOptions() {
       try {
