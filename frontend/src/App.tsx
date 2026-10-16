@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { loadConfig, type ProjectConfig } from "./bridge";
 import { Home } from "./pages/Home";
+import { Search } from "./pages/Search";
+import { Repo } from "./pages/Repo";
 import "./App.css";
 
 type ActiveTab = "home" | "search" | "repo";
@@ -11,6 +13,39 @@ export const App: React.FC = () => {
   const [repoPathDisplay, setRepoPathDisplay] = useState<string>("Loading...");
   const [notice, setNotice] = useState<string | null>(null);
   const [homeResetCounter, setHomeResetCounter] = useState<number>(0);
+
+  // Sidebar collapse state with localStorage persistence
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("dsa_sidebar_collapsed") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleSidebar = useCallback(() => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("dsa_sidebar_collapsed", String(next));
+      } catch {
+        // ignore localStorage errors in sandboxed environments
+      }
+      return next;
+    });
+  }, []);
+
+  // Global Ctrl+B shortcut to toggle sidebar
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        toggleSidebar();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [toggleSidebar]);
 
   useEffect(() => {
     async function init() {
@@ -32,24 +67,58 @@ export const App: React.FC = () => {
     init();
   }, []);
 
+  const handleConfigUpdated = (newConfig: ProjectConfig) => {
+    setConfig(newConfig);
+    const fullPath = newConfig.repository_path || newConfig.repository || "Not configured";
+    const folderName = fullPath.split(/[\\/]/).filter(Boolean).pop() || fullPath;
+    setRepoPathDisplay(folderName);
+  };
+
   const handleNavClick = (tab: ActiveTab) => {
     if (tab === "home") {
       setActiveTab("home");
       setHomeResetCounter((c) => c + 1);
+      setNotice(null);
     } else if (tab === "search") {
-      setNotice("Search is temporarily unavailable in this build.");
+      setActiveTab("search");
+      setNotice(null);
     } else if (tab === "repo") {
-      setNotice("Repository & Git is temporarily unavailable in this build.");
+      setActiveTab("repo");
+      setNotice(null);
     }
   };
 
+  const repoFullPath = config?.repository_path || config?.repository || "";
+
   return (
-    <div className="desktop-layout">
-      {/* ── 1. PERSISTENT DESKTOP SIDEBAR ── */}
-      <aside className="desktop-sidebar">
-        <div className="sidebar-brand">
-          <div className="brand-title">DSA ORGANIZER</div>
-          <div className="brand-subtitle">DESKTOP UTILITY</div>
+    <div className={`desktop-layout ${isSidebarCollapsed ? "sidebar-is-collapsed" : ""}`}>
+      {/* ── 1. PERSISTENT COLLAPSIBLE DESKTOP SIDEBAR ── */}
+      <aside className={`desktop-sidebar ${isSidebarCollapsed ? "is-collapsed" : ""}`}>
+        <div className="sidebar-header">
+          <div className="sidebar-brand">
+            {isSidebarCollapsed ? (
+              <div className="brand-mark" title="DSA Organizer">
+                <span className="brand-glyph">//</span>
+                <span className="brand-short">DSA</span>
+              </div>
+            ) : (
+              <>
+                <div className="brand-title">
+                  <span className="brand-prefix">//</span> DSA ORGANIZER
+                </div>
+                <div className="brand-subtitle">DEVELOPER WORKSTATION</div>
+              </>
+            )}
+          </div>
+          <button
+            id="sidebar-toggle-btn"
+            className="sidebar-toggle-btn"
+            onClick={toggleSidebar}
+            title={isSidebarCollapsed ? "Expand sidebar (Ctrl+B)" : "Collapse sidebar (Ctrl+B)"}
+            aria-label={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {isSidebarCollapsed ? "»" : "«"}
+          </button>
         </div>
 
         <nav className="sidebar-nav">
@@ -57,43 +126,54 @@ export const App: React.FC = () => {
             className={`nav-item ${activeTab === "home" ? "active" : ""}`}
             onClick={() => handleNavClick("home")}
             id="nav-home"
+            title={isSidebarCollapsed ? "Home (Ctrl+B to toggle sidebar)" : undefined}
           >
-            <span className="nav-icon">⌂</span>
+            <span className="nav-icon" aria-hidden="true">⌂</span>
             <span className="nav-text">Home</span>
+            {activeTab === "home" && <span className="nav-active-pip" />}
           </button>
 
           <button
             className={`nav-item ${activeTab === "search" ? "active" : ""}`}
             onClick={() => handleNavClick("search")}
             id="nav-search"
+            title={isSidebarCollapsed ? "Search (Ctrl+B to toggle sidebar)" : undefined}
           >
-            <span className="nav-icon">🔎</span>
+            <span className="nav-icon" aria-hidden="true">🔎</span>
             <span className="nav-text">Search</span>
+            {activeTab === "search" && <span className="nav-active-pip" />}
           </button>
 
           <button
             className={`nav-item ${activeTab === "repo" ? "active" : ""}`}
             onClick={() => handleNavClick("repo")}
             id="nav-repo"
+            title={isSidebarCollapsed ? "Repository & Git (Ctrl+B to toggle sidebar)" : undefined}
           >
-            <span className="nav-icon">⚙</span>
+            <span className="nav-icon" aria-hidden="true">⚙</span>
             <span className="nav-text">Repository & Git</span>
+            {activeTab === "repo" && <span className="nav-active-pip" />}
           </button>
         </nav>
 
         {/* Sidebar Footer: Repository Indicator */}
         <div className="sidebar-footer">
-          <div className="repo-indicator" title={config?.repository_path || config?.repository || ""}>
+          <div
+            className="repo-indicator"
+            title={repoFullPath || "No repository configured"}
+          >
             <span className="repo-dot" />
-            <div className="repo-info">
-              <span className="repo-label">REPOSITORY</span>
-              <span className="repo-name">{repoPathDisplay}</span>
-            </div>
+            {!isSidebarCollapsed && (
+              <div className="repo-info">
+                <span className="repo-label">REPOSITORY</span>
+                <span className="repo-name">{repoPathDisplay}</span>
+              </div>
+            )}
           </div>
         </div>
       </aside>
 
-      {/* ── 2. MAIN APPLICATION CONTENT ── */}
+      {/* ── 2. MAIN APPLICATION CONTENT WITH SMOOTH TRANSITION ── */}
       <main className="desktop-main">
         {notice && (
           <div className="desktop-global-notice">
@@ -104,11 +184,26 @@ export const App: React.FC = () => {
           </div>
         )}
 
-        <Home
-          repoPath={config?.repository_path || config?.repository}
-          onNavigateToRepo={() => handleNavClick("repo")}
-          resetViewTrigger={homeResetCounter}
-        />
+        <div key={activeTab} className="page-entrance-container">
+          {activeTab === "home" && (
+            <Home
+              repoPath={repoFullPath}
+              onNavigateToRepo={() => handleNavClick("repo")}
+              resetViewTrigger={homeResetCounter}
+            />
+          )}
+          {activeTab === "search" && (
+            <Search
+              repoPath={repoFullPath}
+            />
+          )}
+          {activeTab === "repo" && (
+            <Repo
+              repoPath={repoFullPath}
+              onConfigUpdated={handleConfigUpdated}
+            />
+          )}
+        </div>
       </main>
     </div>
   );

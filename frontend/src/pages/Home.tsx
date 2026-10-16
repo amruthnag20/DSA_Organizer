@@ -157,16 +157,24 @@ export const Home: React.FC<HomeProps> = ({ repoPath, resetViewTrigger }) => {
         />
       ) : (
         <>
-          {/* Top Bar: Title + Actions */}
-          <div className="home-topbar">
-            <div className="topbar-title-box">
-              <h1 className="home-page-title">DSA Practice Overview</h1>
-              <p className="home-page-subtitle">
+          {/* Futuristic Page Header Bar */}
+          <div className="dashboard-page-header">
+            <div className="page-header-main">
+              <div className="page-header-tag">
+                <span className="header-tag-bracket">//</span>
+                <span className="header-tag-text">OVERVIEW</span>
+                <span className="header-tag-pulse" />
+              </div>
+              <div className="page-header-title-row">
+                <span className="page-header-icon" aria-hidden="true">⌂</span>
+                <h1 className="page-header-title">DSA Practice Overview</h1>
+              </div>
+              <p className="page-header-subtitle">
                 Real repository statistics and recorded activity
               </p>
             </div>
 
-            <div className="topbar-actions">
+            <div className="page-header-actions">
               <button
                 className="action-btn primary-action-btn"
                 onClick={handleAddProblem}
@@ -198,25 +206,25 @@ export const Home: React.FC<HomeProps> = ({ repoPath, resetViewTrigger }) => {
             </div>
           )}
 
-          {/* 4 Stat Cards Row */}
-          <div className="stats-cards-grid">
+          {/* 4 Stat Cards Row with Stagger 1 */}
+          <div className="stats-cards-grid stagger-1">
             <StatCard
               title="Total Problems"
               value={stats?.total_problems ?? 0}
               subtitle="Recognized solutions"
-              accentColor="var(--text-primary)"
+              accentColor="var(--cyber-text)"
             />
             <StatCard
               title="This Week"
               value={stats?.this_week ?? 0}
               subtitle="Mon → Sun activity"
-              accentColor="var(--accent)"
+              accentColor="var(--accent-text)"
             />
             <StatCard
               title="This Month"
               value={stats?.this_month ?? 0}
               subtitle="Current calendar month"
-              accentColor="var(--accent-subtle)"
+              accentColor="var(--violet)"
             />
             <StatCard
               title="Current Streak"
@@ -230,9 +238,9 @@ export const Home: React.FC<HomeProps> = ({ repoPath, resetViewTrigger }) => {
             />
           </div>
 
-          {/* Main Content Area: Data vs Empty State */}
+          {/* Main Content Area: Data vs Empty State with Stagger 2 */}
           {isRepoEmpty ? (
-            <div className="empty-repo-card">
+            <div className="empty-repo-card stagger-2">
               <div className="empty-repo-icon">📂</div>
               <h2 className="empty-repo-title">No DSA problems found in repository</h2>
               <p className="empty-repo-description">
@@ -256,7 +264,7 @@ export const Home: React.FC<HomeProps> = ({ repoPath, resetViewTrigger }) => {
               </div>
             </div>
           ) : (
-            <div className="dashboard-middle-row">
+            <div className="dashboard-middle-row stagger-2">
               <CategoryBreakdown
                 categoryCounts={stats.category_counts || {}}
                 mostPracticed={stats.most_practiced_categories || []}
@@ -270,8 +278,10 @@ export const Home: React.FC<HomeProps> = ({ repoPath, resetViewTrigger }) => {
             </div>
           )}
 
-          {/* Bottom Panel: Activity Heatmap */}
-          <ActivityHeatmap heatmapWeeks={stats?.heatmap_weeks || []} />
+          {/* Bottom Panel: Activity Heatmap with Stagger 3 */}
+          <div className="stagger-3">
+            <ActivityHeatmap heatmapWeeks={stats?.heatmap_weeks || []} />
+          </div>
         </>
       )}
 

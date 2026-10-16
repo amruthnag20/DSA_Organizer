@@ -117,6 +117,63 @@ export interface ProblemDetailResult {
   problem: ProblemDetail | null;
 }
 
+/** Filters for the search_problems bridge command. */
+export interface SearchFilters {
+  query?: string;
+  category?: string;
+  platform?: string;
+  language?: string;
+  tags?: string;
+  concepts?: string;
+  data_structures?: string;
+  importance?: string;
+}
+
+/** Dynamic filter option lists returned alongside search results. */
+export interface SearchFilterOptions {
+  categories: string[];
+  platforms: string[];
+  languages: string[];
+  tags: string[];
+  concepts: string[];
+  data_structures: string[];
+}
+
+/** Full result from the search_problems bridge command. */
+export interface SearchResult {
+  success: boolean;
+  error?: string | null;
+  total_matching: number;
+  total_repository: number;
+  results: ProblemRecord[];
+  category_counts: Record<string, number>;
+  filter_options: SearchFilterOptions;
+}
+
+/** Comprehensive repository + Git status returned by get_repository_status. */
+export interface RepositoryStatus {
+  success: boolean;
+  repo_path: string;
+  repo_valid: boolean;
+  git_available: boolean;
+  git_version: string | null;
+  is_git_repo: boolean;
+  git_root: string | null;
+  branch: string | null;
+  remote_name: string | null;
+  remote_url: string | null;
+  status_output: string;
+  is_clean: boolean;
+  error: string | null;
+}
+
+/** Generic result from a Git mutation command (stage, commit, push). */
+export interface GitOperationResult {
+  success: boolean;
+  message: string;
+  staged_count?: number;
+}
+
 /** Single day data point inside a 12-week activity heatmap. */
 export interface HeatmapDay {
   date: string;
@@ -355,3 +412,169 @@ export async function getProblemDetails(
     ...(repoPath ? { repo_path: repoPath } : {}),
   });
 }
+
+/** Search and filter problems across structured metadata. */
+export async function searchProblems(
+  filters: SearchFilters = {},
+  repoPath?: string
+): Promise<BridgeResponse<SearchResult>> {
+  return callBridge("search_problems", {
+    ...filters,
+    ...(repoPath ? { repo_path: repoPath } : {}),
+  });
+}
+
+/** Open a problem file using the native Windows Open With dialog. */
+export async function openFileWithSystem(
+  filePath: string,
+  repoPath?: string
+): Promise<BridgeResponse<{ success: boolean; message: string }>> {
+  return callBridge("open_file_with_system", {
+    file_path: filePath,
+    ...(repoPath ? { repo_path: repoPath } : {}),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Repository & Git API
+// ---------------------------------------------------------------------------
+
+/** Get comprehensive repository + Git status (read-only, never mutates). */
+export async function getRepositoryStatus(
+  repoPath?: string
+): Promise<BridgeResponse<RepositoryStatus>> {
+  return callBridge("get_repository_status", repoPath ? { repo_path: repoPath } : {});
+}
+
+/** Stage all changes in the repository (explicit user action). */
+export async function gitStageAll(
+  repoPath?: string
+): Promise<BridgeResponse<GitOperationResult>> {
+  return callBridge("git_stage_all", repoPath ? { repo_path: repoPath } : {});
+}
+
+/** Commit staged changes with a user-supplied message (explicit user action). */
+export async function gitCommitChanges(
+  message: string,
+  repoPath?: string
+): Promise<BridgeResponse<GitOperationResult>> {
+  return callBridge("git_commit_changes", {
+    message,
+    ...(repoPath ? { repo_path: repoPath } : {}),
+  });
+}
+
+/** Push committed changes to the configured remote (explicit user action). */
+export async function gitPushChanges(
+  repoPath?: string
+): Promise<BridgeResponse<GitOperationResult>> {
+  return callBridge("git_push_changes", repoPath ? { repo_path: repoPath } : {});
+}
+
+// ---------------------------------------------------------------------------
+// Repository Configuration API (Phase 5.1)
+// ---------------------------------------------------------------------------
+
+/** Repository configuration result from get_repository_config. */
+export interface RepositoryConfigResult {
+  success: boolean;
+  repo_path: string;
+  repo_valid: boolean;
+  validation_message: string;
+  remote_url: string;
+  remote_name: string;
+  config: ProjectConfig | null;
+  error?: string | null;
+}
+
+/** Directory selection result from native folder picker. */
+export interface DirectorySelectResult {
+  cancelled: boolean;
+  path: string | null;
+  valid?: boolean;
+  message?: string;
+}
+
+/** Result report from backend.verify_git_configuration. */
+export interface GitVerificationReport {
+  success: boolean;
+  steps: [boolean, string][];
+  git_available: boolean;
+  is_repo: boolean;
+  repo_root: string | null;
+  remote_name: string | null;
+  remote_url: string | null;
+  message: string;
+}
+
+/** Result from save_repository_config bridge command. */
+export interface SaveRepositoryConfigResult {
+  success: boolean;
+  message: string;
+  repo_path?: string;
+  remote_url?: string;
+  path_valid?: boolean;
+  step?: "path_validation" | "save" | "git_verification";
+  git_verification?: GitVerificationReport | null;
+  config?: ProjectConfig | null;
+}
+
+/** Get current repository and Git remote configuration. */
+export async function getRepositoryConfig(): Promise<
+  BridgeResponse<RepositoryConfigResult>
+> {
+  return callBridge("get_repository_config");
+}
+
+/** Open native folder picker to select repository directory. */
+export async function selectRepositoryDirectory(
+  initialDir?: string
+): Promise<DirectorySelectResult> {
+  // Try Tauri dialog plugin first if available
+  try {
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const result = await open({
+      directory: true,
+      multiple: false,
+      title: "Select DSA Repository Directory",
+      defaultPath: initialDir || undefined,
+    });
+    if (result === null) {
+      return { cancelled: true, path: null };
+    }
+    const folderPath = typeof result === "string" ? result : result[0];
+    const valResp = await validateRepository(folderPath);
+    return {
+      cancelled: false,
+      path: folderPath,
+      valid: valResp.data?.valid ?? false,
+      message: valResp.data?.message ?? "",
+    };
+  } catch {
+    // Fall back to Python bridge
+    const resp = await callBridge<DirectorySelectResult>("select_repository_directory", {
+      initial_dir: initialDir,
+    });
+    if (resp.ok && resp.data) {
+      return resp.data;
+    }
+    return {
+      cancelled: true,
+      path: null,
+      valid: false,
+      message: resp.error || "Failed to select directory.",
+    };
+  }
+}
+
+/** Save repository path and optional Git remote URL, then verify. */
+export async function saveRepositoryConfig(
+  repoPath: string,
+  remoteUrl?: string
+): Promise<BridgeResponse<SaveRepositoryConfigResult>> {
+  return callBridge("save_repository_config", {
+    repo_path: repoPath,
+    remote_url: remoteUrl,
+  });
+}
+
