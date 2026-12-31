@@ -97,6 +97,21 @@ body, html {
   overflow: hidden;
 }
 
+.brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.brand-logo {
+  display: block;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  border-radius: 8px;
+}
+
 .brand-title {
   font-family: var(--font-mono);
   font-size: 13px;
@@ -135,6 +150,12 @@ body, html {
   font-weight: 700;
   color: var(--fg);
   padding: 4px 0;
+}
+
+.brand-mark .brand-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
 }
 
 .brand-glyph {
@@ -226,9 +247,8 @@ body, html {
 }
 
 .nav-icon {
-  font-size: 15px;
-  line-height: 1;
-  width: 18px;
+  width: 20px;
+  height: 20px;
   text-align: center;
   flex-shrink: 0;
 }

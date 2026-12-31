@@ -3,7 +3,9 @@ import { loadConfig, type ProjectConfig } from "./bridge";
 import { Home } from "./pages/Home";
 import { Search } from "./pages/Search";
 import { Repo } from "./pages/Repo";
+import { SidebarCollapseButton } from "./components/ui/SidebarCollapseButton";
 import "./App.css";
+import "./components/ui/uiComponents.css";
 
 type ActiveTab = "home" | "search" | "repo";
 
@@ -98,27 +100,21 @@ export const App: React.FC = () => {
           <div className="sidebar-brand">
             {isSidebarCollapsed ? (
               <div className="brand-mark" title="DSA Organizer">
-                <span className="brand-glyph">//</span>
-                <span className="brand-short">DSA</span>
+                <img className="brand-logo" src="/dsa-organizer-logo.svg" alt="DSA Organizer" />
               </div>
             ) : (
-              <>
+              <div className="brand-lockup">
+                <img className="brand-logo" src="/dsa-organizer-logo.svg" alt="" />
+                <div>
                 <div className="brand-title">
-                  <span className="brand-prefix">//</span> DSA ORGANIZER
+                  DSA ORGANIZER
                 </div>
                 <div className="brand-subtitle">DEVELOPER WORKSTATION</div>
-              </>
+                </div>
+              </div>
             )}
           </div>
-          <button
-            id="sidebar-toggle-btn"
-            className="sidebar-toggle-btn"
-            onClick={toggleSidebar}
-            title={isSidebarCollapsed ? "Expand sidebar (Ctrl+B)" : "Collapse sidebar (Ctrl+B)"}
-            aria-label={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            {isSidebarCollapsed ? "»" : "«"}
-          </button>
+          <SidebarCollapseButton isCollapsed={isSidebarCollapsed} onClick={toggleSidebar} />
         </div>
 
         <nav className="sidebar-nav">
@@ -128,7 +124,9 @@ export const App: React.FC = () => {
             id="nav-home"
             title={isSidebarCollapsed ? "Home (Ctrl+B to toggle sidebar)" : undefined}
           >
-            <span className="nav-icon" aria-hidden="true">⌂</span>
+            <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 11l9-8 9 8M5 10v10h14V10"/><circle cx="12" cy="15" r="2"/>
+            </svg>
             <span className="nav-text">Home</span>
             {activeTab === "home" && <span className="nav-active-pip" />}
           </button>
@@ -139,7 +137,9 @@ export const App: React.FC = () => {
             id="nav-search"
             title={isSidebarCollapsed ? "Search (Ctrl+B to toggle sidebar)" : undefined}
           >
-            <span className="nav-icon" aria-hidden="true">🔎</span>
+            <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>
+            </svg>
             <span className="nav-text">Search</span>
             {activeTab === "search" && <span className="nav-active-pip" />}
           </button>
@@ -150,7 +150,9 @@ export const App: React.FC = () => {
             id="nav-repo"
             title={isSidebarCollapsed ? "Repository & Git (Ctrl+B to toggle sidebar)" : undefined}
           >
-            <span className="nav-icon" aria-hidden="true">⚙</span>
+            <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h11M20 18h1"/><circle cx="15" cy="6" r="3"/><circle cx="9" cy="12" r="3"/><circle cx="17" cy="18" r="2.5"/>
+            </svg>
             <span className="nav-text">Repository & Git</span>
             {activeTab === "repo" && <span className="nav-active-pip" />}
           </button>

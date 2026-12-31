@@ -9,6 +9,7 @@ import {
 } from "../../bridge";
 import { rescanAndRefreshDashboard } from "../../rescanWorkflow";
 import { EditProblemModal } from "./EditProblemModal";
+import { StatusAlert } from "../ui/StatusAlert";
 
 interface RescanModalProps {
   isOpen: boolean;
@@ -171,16 +172,10 @@ export const RescanModal: React.FC<RescanModalProps> = ({
         {/* Modal Body */}
         <div className="modal-scrollable-body rescan-modal-body">
           {errorMessage && (
-            <div className="modal-notice notice-error">
-              <span className="notice-icon">⚠️</span>
-              <span>{errorMessage}</span>
-            </div>
+            <StatusAlert variant="error">{errorMessage}</StatusAlert>
           )}
           {noticeMessage && (
-            <div className="modal-notice notice-success">
-              <span className="notice-icon">✓</span>
-              <span>{noticeMessage}</span>
-            </div>
+            <StatusAlert variant="info">{noticeMessage}</StatusAlert>
           )}
 
           {/* Metric Summary Bar */}

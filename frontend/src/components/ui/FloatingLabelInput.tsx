@@ -9,6 +9,7 @@ interface FloatingLabelInputProps {
   disabled?: boolean;
   autoFocus?: boolean;
   type?: string;
+  placeholder?: string;
   ariaLabel?: string;
 }
 
@@ -21,6 +22,7 @@ export const FloatingLabelInput: React.FC<FloatingLabelInputProps> = ({
   disabled = false,
   autoFocus = false,
   type = "text",
+  placeholder,
   ariaLabel,
 }) => {
   const isFilled = value.length > 0;
@@ -31,6 +33,7 @@ export const FloatingLabelInput: React.FC<FloatingLabelInputProps> = ({
         id={id}
         type={type}
         className="floating-field__input"
+        placeholder={placeholder}
         value={value}
         onChange={onChange}
         disabled={disabled}

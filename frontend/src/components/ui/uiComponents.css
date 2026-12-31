@@ -333,7 +333,7 @@
 
 /* Day sky (Light) */
 .ui-theme-switch__bg {
-  fill: #e8dcc6;
+  fill: var(--app-background-alt);
   stroke: var(--border-strong);
   stroke-width: 1;
 }
@@ -344,27 +344,27 @@
 
 .ui-theme-switch__sun {
   opacity: 1;
-  fill: #eb5e28;
+  fill: var(--accent-primary);
 }
 
 .ui-theme-switch__moon {
   opacity: 0;
-  fill: #fffcf2;
+  fill: var(--text-inverse);
 }
 
 .ui-theme-switch__cloud {
   opacity: 0.9;
-  fill: #fffcf2;
+  fill: var(--surface-primary);
 }
 
 .ui-theme-switch__stars {
   opacity: 0;
-  fill: #fffcf2;
+  fill: var(--text-inverse);
 }
 
 /* Night sky (Dark) */
 .ui-theme-switch__input:checked + .ui-theme-switch__svg .ui-theme-switch__bg {
-  fill: #2f2c28;
+  fill: var(--surface-active);
   stroke: var(--accent-border);
 }
 
@@ -472,6 +472,20 @@
   font-weight: 500;
 }
 
+.home-action-alert {
+  align-items: center;
+  margin: 0 0 16px;
+}
+
+.home-action-alert .notice-close-btn {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.modal-status-alert {
+  margin: 0 20px;
+}
+
 .status-alert--info {
   background-color: var(--secondary-accent-subtle);
   border-left-color: var(--secondary-accent);
@@ -542,6 +556,16 @@
   cursor: not-allowed;
 }
 
+.floating-field__input::placeholder {
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.floating-field__input:focus::placeholder {
+  opacity: 0.8;
+}
+
 .floating-field__label {
   position: absolute;
   top: 21px;
@@ -606,6 +630,7 @@
   .ui-theme-switch__stars,
   .status-alert,
   .floating-field__label,
+  .floating-field__input::placeholder,
   .floating-field__char {
     transition: none !important;
   }

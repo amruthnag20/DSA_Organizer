@@ -23,6 +23,7 @@ import {
   type UpdateProblemMetadataResult,
 } from "../bridge";
 import { EditProblemModal } from "../components/dashboard/EditProblemModal";
+import { SearchInput } from "../components/ui/SearchInput";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -101,6 +102,7 @@ const Chip: React.FC<ChipProps> = ({ label, selected, onToggle }) => (
 export const Search: React.FC<SearchPageProps> = ({ repoPath }) => {
   // Filter state
   const [rawQuery, setRawQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const query = useDebounce(rawQuery, 300);
   const [filterCategory, setFilterCategory] = useState("");
   const [filterPlatform, setFilterPlatform] = useState("");
@@ -137,6 +139,17 @@ export const Search: React.FC<SearchPageProps> = ({ repoPath }) => {
   const [openFileStatus, setOpenFileStatus] = useState<string | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const openFileTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const handleSearchShortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", handleSearchShortcut);
+    return () => window.removeEventListener("keydown", handleSearchShortcut);
+  }, []);
 
   // Run search whenever filters change
   const runSearch = useCallback(async () => {
@@ -339,28 +352,12 @@ export const Search: React.FC<SearchPageProps> = ({ repoPath }) => {
       <section className="search-toolbar-panel" aria-label="Search and filter controls">
         {/* Main full-width search bar */}
         <div className="search-bar-row">
-          <div className="search-input-wrapper search-input-wrapper--prominent">
-            <span className="search-icon" aria-hidden="true">&#128269;</span>
-            <input
-              id="search-query-input"
-              className="search-query-input search-query-input--prominent"
-              type="text"
-              placeholder="Search problem title, platform, concepts, tags and more..."
-              value={rawQuery}
-              onChange={(e) => setRawQuery(e.target.value)}
-            />
-            {rawQuery && (
-              <button
-                type="button"
-                className="search-input-clear"
-                onClick={() => setRawQuery("")}
-                aria-label="Clear search query"
-                title="Clear search"
-              >
-                &#215;
-              </button>
-            )}
-          </div>
+          <SearchInput
+            inputRef={searchInputRef}
+            value={rawQuery}
+            onChange={setRawQuery}
+            onClear={() => setRawQuery("")}
+          />
           {hasFilters && (
             <button
               type="button"

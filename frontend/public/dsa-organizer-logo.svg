@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="DSA Organizer logo">
+  <rect width="256" height="256" rx="56" fill="#eb5e28"/>
+  <path d="M128 62 76 126" stroke="#1c1b19" stroke-width="12"/>
+  <path d="M128 62 180 126v62" stroke="#fffcf2" stroke-width="12" fill="none"/>
+  <g fill="#1c1b19">
+    <circle cx="76" cy="126" r="22"/>
+    <rect x="53" y="170" width="46" height="40" rx="8"/>
+    <rect x="105" y="170" width="46" height="40" rx="8"/>
+  </g>
+  <g fill="#fffcf2">
+    <circle cx="128" cy="62" r="22"/>
+    <circle cx="180" cy="126" r="22"/>
+    <rect x="157" y="170" width="46" height="40" rx="8"/>
+  </g>
+</svg>

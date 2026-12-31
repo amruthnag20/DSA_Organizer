@@ -7,6 +7,8 @@ import {
   type AddProblemPayload,
   type ComplexityResult,
 } from "../../bridge";
+import { FloatingLabelInput } from "../ui/FloatingLabelInput";
+import { StatusAlert } from "../ui/StatusAlert";
 
 interface AddProblemModalProps {
   isOpen: boolean;
@@ -260,16 +262,10 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
 
         {/* Status Messages */}
         {error && (
-          <div className="modal-notice notice-error">
-            <span className="notice-icon">⚠️</span>
-            <span className="notice-text">{error}</span>
-          </div>
+          <StatusAlert variant="error" className="modal-status-alert">{error}</StatusAlert>
         )}
         {successMsg && (
-          <div className="modal-notice notice-success">
-            <span className="notice-icon">✓</span>
-            <span className="notice-text">{successMsg}</span>
-          </div>
+          <StatusAlert variant="ok" className="modal-status-alert">{successMsg}</StatusAlert>
         )}
 
         {/* Form */}
@@ -280,13 +276,9 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
               <div className="form-col left-col">
                 {/* Title */}
                 <div className="form-group">
-                  <label className="form-label" htmlFor="prob-title">
-                    Problem Title <span className="required-star">*</span>
-                  </label>
-                  <input
+                  <FloatingLabelInput
                     id="prob-title"
-                    type="text"
-                    className="form-input"
+                    label="Problem Title *"
                     placeholder="e.g. Two Sum"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
@@ -337,13 +329,9 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
                 {/* Custom Platform Input (if Other) */}
                 {platform === "Other" && (
                   <div className="form-group">
-                    <label className="form-label" htmlFor="prob-custom-plat">
-                      Custom Platform Name <span className="required-star">*</span>
-                    </label>
-                    <input
+                    <FloatingLabelInput
                       id="prob-custom-plat"
-                      type="text"
-                      className="form-input"
+                      label="Custom Platform Name *"
                       placeholder="e.g. Codeforces Gym"
                       value={customPlatform}
                       onChange={(e) => setCustomPlatform(e.target.value)}
@@ -369,12 +357,13 @@ export const AddProblemModal: React.FC<AddProblemModalProps> = ({
 
                   {showAddCategory ? (
                     <div className="inline-add-box">
-                      <input
-                        type="text"
-                        className="form-input"
-                        placeholder="New category name"
+                      <FloatingLabelInput
+                        id="prob-new-category"
+                        label="New category name"
+                        placeholder="Enter a category"
                         value={newCustomCategory}
                         onChange={(e) => setNewCustomCategory(e.target.value)}
+                        disabled={submitting}
                       />
                       <button
                         type="button"

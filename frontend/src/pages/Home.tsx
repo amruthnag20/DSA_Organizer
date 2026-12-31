@@ -15,6 +15,8 @@ import { AddProblemModal } from "../components/dashboard/AddProblemModal";
 import { CategoryDetailView } from "../components/dashboard/CategoryDetailView";
 import { ProblemDetailModal } from "../components/dashboard/ProblemDetailModal";
 import { RescanModal } from "../components/dashboard/RescanModal";
+import { AddProblemButton } from "../components/ui/AddProblemButton";
+import { StatusAlert } from "../components/ui/StatusAlert";
 
 interface HomeProps {
   repoPath?: string;
@@ -188,13 +190,7 @@ export const Home: React.FC<HomeProps> = ({ repoPath, resetViewTrigger }) => {
             </div>
 
             <div className="page-header-actions">
-              <button
-                className="action-btn primary-action-btn"
-                onClick={handleAddProblem}
-                id="btn-add-problem"
-              >
-                + Add New Problem
-              </button>
+              <AddProblemButton id="btn-add-problem" onClick={handleAddProblem} />
               <button
                 className="action-btn secondary-action-btn"
                 onClick={handleRescan}
@@ -208,15 +204,16 @@ export const Home: React.FC<HomeProps> = ({ repoPath, resetViewTrigger }) => {
 
           {/* Action Notification Banner */}
           {actionNotice && (
-            <div className={`action-notice notice-${actionNotice.type}`}>
-              <span className="notice-text">{actionNotice.message}</span>
+            <StatusAlert variant={actionNotice.type === "error" ? "error" : actionNotice.type === "success" ? "ok" : "info"} className="home-action-alert">
+              {actionNotice.message}
               <button
                 className="notice-close-btn"
                 onClick={() => setActionNotice(null)}
+                aria-label="Dismiss message"
               >
                 ✕
               </button>
-            </div>
+            </StatusAlert>
           )}
 
           {/* Two-Column Home Layout: Main Activity (Left) + Quick Overview (Right) */}

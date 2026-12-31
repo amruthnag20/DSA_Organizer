@@ -8,6 +8,8 @@ import {
   type ProblemDetail,
   type UpdateProblemMetadataResult,
 } from "../../bridge";
+import { FloatingLabelInput } from "../ui/FloatingLabelInput";
+import { StatusAlert } from "../ui/StatusAlert";
 import {
   addTokenUnique,
   formatTokenList,
@@ -511,16 +513,10 @@ export const EditProblemModal: React.FC<EditProblemModalProps> = ({
 
         {/* Notices */}
         {saveError && (
-          <div className="modal-notice notice-error" role="alert">
-            <span className="notice-icon">⚠️</span>
-            <span className="notice-text">{saveError}</span>
-          </div>
+          <StatusAlert variant="error" className="modal-status-alert">{saveError}</StatusAlert>
         )}
         {saveSuccess && (
-          <div className="modal-notice notice-success" role="status">
-            <span className="notice-icon">✓</span>
-            <span className="notice-text">{saveSuccess}</span>
-          </div>
+          <StatusAlert variant="ok" className="modal-status-alert">{saveSuccess}</StatusAlert>
         )}
 
         {/* Body */}
@@ -600,14 +596,9 @@ export const EditProblemModal: React.FC<EditProblemModalProps> = ({
 
                   {platform === "Other" && (
                     <div className="form-group">
-                      <label className="form-label" htmlFor="edit-prob-custom-platform">
-                        Custom Platform Name <span className="required-star">*</span>
-                      </label>
-                      <input
+                      <FloatingLabelInput
                         id="edit-prob-custom-platform"
-                        type="text"
-                        className="form-input"
-                        placeholder="e.g. Codeforces Gym"
+                        label="Custom Platform Name *"
                         value={customPlatform}
                         onChange={(e) => setCustomPlatform(e.target.value)}
                         disabled={saving}
