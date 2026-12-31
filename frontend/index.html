@@ -4,6 +4,27 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DSA Organizer</title>
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem("dsa_theme_preference");
+          if (pref !== "light" && pref !== "dark" && pref !== "system") {
+            pref = "system";
+          }
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var resolved =
+            pref === "system" ? (prefersDark ? "dark" : "light") : pref;
+          document.documentElement.dataset.theme = resolved;
+          document.documentElement.dataset.themePreference = pref;
+          document.documentElement.style.colorScheme = resolved;
+        } catch (e) {
+          document.documentElement.dataset.theme = "light";
+          document.documentElement.style.colorScheme = "light";
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

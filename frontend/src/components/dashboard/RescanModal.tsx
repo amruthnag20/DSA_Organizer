@@ -1,9 +1,14 @@
 import React, { useState, useEffect } from "react";
 import {
   scanRepository,
+  getDashboardStats,
   type ScanResult,
+  type DashboardStats,
   type ProblemRecord,
+  type UpdateProblemMetadataResult,
 } from "../../bridge";
+import { rescanAndRefreshDashboard } from "../../rescanWorkflow";
+import { EditProblemModal } from "./EditProblemModal";
 
 interface RescanModalProps {
   isOpen: boolean;
@@ -11,6 +16,7 @@ interface RescanModalProps {
   repoPath?: string;
   initialScanResult: ScanResult | null;
   onSelectProblem?: (problem: ProblemRecord) => void;
+  onDashboardUpdated?: (stats: DashboardStats) => void;
 }
 
 type FilterMode =
@@ -26,11 +32,14 @@ export const RescanModal: React.FC<RescanModalProps> = ({
   repoPath,
   initialScanResult,
   onSelectProblem,
+  onDashboardUpdated,
 }) => {
   const [scanResult, setScanResult] = useState<ScanResult | null>(initialScanResult);
   const [filterMode, setFilterMode] = useState<FilterMode>("all");
   const [isRescanning, setIsRescanning] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
+  const [editingProblem, setEditingProblem] = useState<ProblemRecord | null>(null);
 
   useEffect(() => {
     if (initialScanResult) {
@@ -40,32 +49,73 @@ export const RescanModal: React.FC<RescanModalProps> = ({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isOpen) {
+      if (e.key === "Escape" && isOpen && !editingProblem) {
         onClose();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, editingProblem]);
 
   if (!isOpen || !scanResult) return null;
 
-  const handleRescanAgain = async () => {
+  const refreshAfterScanOrEdit = async () => {
     setIsRescanning(true);
     setErrorMessage(null);
     try {
-      const resp = await scanRepository(repoPath);
-      if (resp.ok && resp.data && resp.data.success) {
-        setScanResult(resp.data);
+      const result = await rescanAndRefreshDashboard(repoPath, scanRepository, getDashboardStats);
+      if (result.status === "success") {
+        setScanResult(result.scanResult);
+        onDashboardUpdated?.(result.dashboard);
+        return true;
+      } else if (result.status === "refresh-failed") {
+        setErrorMessage(`Repository scan completed, but dashboard refresh failed: ${result.error}`);
       } else {
-        setErrorMessage(resp.error || resp.data?.error || "Rescan failed.");
+        setErrorMessage(result.error);
       }
+      return false;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       setErrorMessage(`Rescan connection error: ${msg}`);
+      return false;
     } finally {
       setIsRescanning(false);
     }
+  };
+
+  const handleRescanAgain = async () => {
+    setNoticeMessage(null);
+    await refreshAfterScanOrEdit();
+  };
+
+  const handleRowClick = (prob: ProblemRecord) => {
+    const status = prob.status || "incomplete";
+    setErrorMessage(null);
+    setNoticeMessage(null);
+
+    if (status === "unreadable") {
+      setErrorMessage(
+        `Cannot edit metadata for '${prob.filename || prob.title}' because its header could not be safely parsed. Open the file externally to inspect or repair its header format.`
+      );
+      return;
+    }
+
+    if (status === "incomplete" || Boolean(prob.category_mismatch)) {
+      setEditingProblem(prob);
+      return;
+    }
+
+    if (onSelectProblem) {
+      onSelectProblem(prob);
+    } else {
+      setEditingProblem(prob);
+    }
+  };
+
+  const handleEditSaved = async (result: UpdateProblemMetadataResult) => {
+    setEditingProblem(null);
+    setNoticeMessage(result.message || "Metadata updated successfully.");
+    await refreshAfterScanOrEdit();
   };
 
   const allProblems = scanResult.problems || [];
@@ -124,6 +174,12 @@ export const RescanModal: React.FC<RescanModalProps> = ({
             <div className="modal-notice notice-error">
               <span className="notice-icon">⚠️</span>
               <span>{errorMessage}</span>
+            </div>
+          )}
+          {noticeMessage && (
+            <div className="modal-notice notice-success">
+              <span className="notice-icon">✓</span>
+              <span>{noticeMessage}</span>
             </div>
           )}
 
@@ -245,13 +301,19 @@ export const RescanModal: React.FC<RescanModalProps> = ({
                       <tr
                         key={`${prob.file_path || prob.rel_path}-${idx}`}
                         className="clickable-problem-row"
-                        onClick={() => onSelectProblem?.(prob)}
-                        title="Click to inspect problem details"
+                        onClick={() => handleRowClick(prob)}
+                        title={
+                          status === "unreadable"
+                            ? "Header unreadable — cannot safely edit metadata"
+                            : status === "incomplete" || isMismatch
+                            ? "Click to edit and repair metadata"
+                            : "Click to view or edit problem metadata"
+                        }
                         tabIndex={0}
                         onKeyDown={(e) => {
                           if (e.key === "Enter" || e.key === " ") {
                             e.preventDefault();
-                            onSelectProblem?.(prob);
+                            handleRowClick(prob);
                           }
                         }}
                       >
@@ -301,13 +363,25 @@ export const RescanModal: React.FC<RescanModalProps> = ({
         {/* Modal Footer */}
         <div className="modal-footer">
           <div className="footer-status-text">
-            <span>Click any problem row to view its details and solution code.</span>
+            <span>Click an incomplete or mismatched problem row to edit its metadata directly.</span>
           </div>
           <button className="action-btn secondary-action-btn" onClick={onClose}>
             Close
           </button>
         </div>
       </div>
+
+      {/* Shared Edit Problem Modal */}
+      <EditProblemModal
+        isOpen={Boolean(editingProblem)}
+        filePath={editingProblem?.file_path || editingProblem?.rel_path || null}
+        repoPath={repoPath}
+        initialTitle={editingProblem?.title}
+        initialPlatform={editingProblem?.platform}
+        initialLanguage={editingProblem?.language}
+        onClose={() => setEditingProblem(null)}
+        onSaved={handleEditSaved}
+      />
     </div>
   );
 };

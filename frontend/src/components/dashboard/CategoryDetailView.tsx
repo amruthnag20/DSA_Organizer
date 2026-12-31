@@ -211,6 +211,13 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
                     className="clickable-problem-row"
                     onClick={() => onSelectProblem(p)}
                     title={`Click to view read-only solution for '${p.title}'`}
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onSelectProblem(p);
+                      }
+                    }}
                   >
                     <td className="title-cell">
                       <div className="problem-title-box">

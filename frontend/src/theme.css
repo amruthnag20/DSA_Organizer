@@ -1,0 +1,244 @@
+/* ==========================================================================
+   DSA Organizer — Centralized Theme Design Tokens
+   Official Brand Identity: Warm Editorial Developer Workstation
+   Light Palette: Floral White (#fffcf2), Dust Grey (#ccc5b9),
+                  Charcoal Brown (#403d39), Carbon Black (#252422),
+                  Spicy Paprika (#eb5e28)
+   Dark Palette:  Complementary warm charcoal with accessible Spicy Paprika
+   ========================================================================== */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* ── Primary Semantic Tokens ── */
+  --app-background: #fffcf2;          /* Floral White — main canvas */
+  --app-background-alt: #f5f0e4;      /* Subtle warm sidebar / inset surface */
+  --surface-primary: #ffffff;         /* Cards, panels, modals */
+  --surface-secondary: #f8f4ea;       /* Table headers, modal headers/footers */
+  --surface-raised: #ffffff;          /* Popovers, dialogs, flyouts */
+  --surface-hover: #efe9dc;           /* Hover states on light surfaces */
+  --surface-active: #e6dfd0;          /* Pressed / active neutral state */
+
+  --text-primary: #252422;            /* Carbon Black — headings & primary copy */
+  --text-secondary: #403d39;          /* Charcoal Brown — labels & body copy */
+  --text-muted: #666057;              /* Accessible muted warm grey (>= 5.5:1 on #fffcf2) */
+  --text-inverse: #fffcf2;            /* Light text on dark / accent surfaces */
+
+  --border-default: #ccc5b9;          /* Dust Grey — structural borders */
+  --border-strong: #9f9689;           /* Emphasized hover / active border */
+  --border-muted: #e3ddd1;            /* Subtle dividers & table row separators */
+
+  --accent-primary: #eb5e28;          /* Spicy Paprika — primary brand accent */
+  --accent-hover: #f07443;            /* Accessible lighter paprika hover for dark label */
+  --accent-text: #c2410c;             /* High-contrast paprika text (>= 5.1:1 on white) */
+  --accent-subtle: rgba(235, 94, 40, 0.11);
+  --accent-subtle-hover: rgba(235, 94, 40, 0.18);
+  --accent-border: rgba(235, 94, 40, 0.38);
+  --accent-glow: rgba(235, 94, 40, 0.22);
+  --accent-contrast-fg: #1c1b19;      /* High-contrast dark label (>= 5.0:1 on #eb5e28) */
+
+  /* ── Secondary Accent (restrained earthy slate/teal for data contrast) ── */
+  --secondary-accent: #2f6f6d;
+  --secondary-accent-text: #245755;
+  --secondary-accent-subtle: rgba(47, 111, 109, 0.10);
+  --secondary-accent-border: rgba(47, 111, 109, 0.32);
+
+  /* ── Tertiary Accent (warm plum for secondary metrics / tags) ── */
+  --tertiary-accent: #7c4d8b;
+  --tertiary-accent-subtle: rgba(124, 77, 139, 0.10);
+  --tertiary-accent-border: rgba(124, 77, 139, 0.30);
+
+  /* ── Semantic Status Tokens (AA contrast on light surfaces) ── */
+  --success: #1f7a3d;
+  --success-subtle: rgba(31, 122, 61, 0.10);
+  --success-border: rgba(31, 122, 61, 0.32);
+
+  --warning: #9a6006;
+  --warning-subtle: rgba(154, 96, 6, 0.10);
+  --warning-border: rgba(154, 96, 6, 0.35);
+
+  --danger: #b42318;
+  --danger-subtle: rgba(180, 35, 24, 0.09);
+  --danger-border: rgba(180, 35, 24, 0.32);
+
+  /* ── Code Viewer Surface ── */
+  --code-bg: #f6f2e8;
+  --code-fg: #252422;
+  --code-border: #ccc5b9;
+
+  /* ── Activity Heatmap (warm-friendly emerald scale on light canvas) ── */
+  --heatmap-lvl0: #ebe5d8;
+  --heatmap-lvl0-border: #d8d0c2;
+  --heatmap-lvl1: #c7e6c9;
+  --heatmap-lvl1-border: #9ecfa2;
+  --heatmap-lvl2: #7bc484;
+  --heatmap-lvl2-border: #5da966;
+  --heatmap-lvl3: #3b9c49;
+  --heatmap-lvl3-border: #2e803a;
+  --heatmap-lvl4: #1f7a3d;
+  --heatmap-lvl4-border: #175c2e;
+
+  /* ── Elevation, Overlays & Subtle Grid ── */
+  --shadow-sm: 0 1px 2px rgba(37, 36, 34, 0.06);
+  --shadow-md: 0 4px 14px rgba(37, 36, 34, 0.10);
+  --shadow-lg: 0 14px 38px rgba(37, 36, 34, 0.18);
+  --modal-backdrop: rgba(37, 36, 34, 0.48);
+  --grid-line: rgba(64, 61, 57, 0.055);
+  --pill-counter-bg: rgba(37, 36, 34, 0.09);
+  --focus-ring: #eb5e28;
+  --star-high: #c2410c;
+  --star-mid: #9a6006;
+
+  /* ── Legacy Compatibility Aliases (mapped to brand tokens) ── */
+  --bg-inset: var(--app-background-alt);
+  --bg-canvas: var(--app-background);
+  --bg-surface: var(--surface-primary);
+  --bg-raised: var(--surface-raised);
+  --bg-subtle: var(--surface-secondary);
+  --bg-hover: var(--surface-hover);
+  --bg-active: var(--surface-active);
+  --bg-sidebar: var(--app-background-alt);
+
+  --border: var(--border-default);
+  --fg: var(--text-primary);
+  --fg-muted: var(--text-secondary);
+
+  --accent: var(--accent-primary);
+  --accent-emphasis: var(--accent-hover);
+  --accent-subtle-fg: var(--accent-text);
+
+  --cyber: var(--accent-primary);
+  --cyber-text: var(--accent-text);
+  --cyber-subtle: var(--accent-subtle);
+  --cyber-border: var(--accent-border);
+  --cyber-glow: 0 0 0 1px rgba(235, 94, 40, 0.25);
+  --cyber-glow-strong: 0 0 0 1px rgba(235, 94, 40, 0.42);
+
+  --violet: var(--tertiary-accent);
+  --violet-subtle: var(--tertiary-accent-subtle);
+  --violet-border: var(--tertiary-accent-border);
+
+  /* ── Dimensions & Typography ── */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --sidebar-width: 232px;
+  --sidebar-collapsed-width: 64px;
+
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --font-display: "Space Grotesk", "Inter", -apple-system, sans-serif;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* ── Primary Semantic Tokens (Warm Charcoal Dark Palette) ── */
+  --app-background: #1c1b19;          /* Deep warm charcoal canvas */
+  --app-background-alt: #252422;      /* Carbon Black — sidebar & inset panels */
+  --surface-primary: #302e2b;         /* Cards, panels, elevated sections */
+  --surface-secondary: #383531;       /* Table headers, modal headers/footers */
+  --surface-raised: #34312e;          /* Popovers, dialogs, flyouts */
+  --surface-hover: #403d39;           /* Charcoal Brown hover state */
+  --surface-active: #4a4640;          /* Active / pressed state */
+
+  --text-primary: #fffcf2;            /* Floral White — primary high-contrast text */
+  --text-secondary: #ccc5b9;          /* Dust Grey — secondary text */
+  --text-muted: #a39b90;              /* Accessible muted warm grey */
+  --text-inverse: #1c1b19;            /* Dark text on light surfaces */
+
+  --border-default: #514c45;          /* Warm charcoal structural border */
+  --border-strong: #6b645b;           /* Emphasized hover / active border */
+  --border-muted: #3c3833;            /* Subtle dividers & table row separators */
+
+  --accent-primary: #eb6b3b;          /* Accessible Spicy Paprika for dark surfaces */
+  --accent-hover: #f08052;            /* Lighter paprika hover state */
+  --accent-text: #f39168;             /* High-legibility accent text on dark cards */
+  --accent-subtle: rgba(235, 107, 59, 0.14);
+  --accent-subtle-hover: rgba(235, 107, 59, 0.22);
+  --accent-border: rgba(235, 107, 59, 0.42);
+  --accent-glow: rgba(235, 107, 59, 0.24);
+  --accent-contrast-fg: #1c1b19;      /* Dark Carbon text (>= 6.2:1 on #eb6b3b) */
+
+  /* ── Secondary Accent (muted warm sage/teal for dark contrast) ── */
+  --secondary-accent: #6eb5b0;
+  --secondary-accent-text: #84c5c0;
+  --secondary-accent-subtle: rgba(110, 181, 176, 0.14);
+  --secondary-accent-border: rgba(110, 181, 176, 0.34);
+
+  /* ── Tertiary Accent (soft warm lavender for secondary metrics / tags) ── */
+  --tertiary-accent: #c4a4d6;
+  --tertiary-accent-subtle: rgba(196, 164, 214, 0.14);
+  --tertiary-accent-border: rgba(196, 164, 214, 0.34);
+
+  /* ── Semantic Status Tokens (AA contrast on dark surfaces) ── */
+  --success: #62c47c;
+  --success-subtle: rgba(98, 196, 124, 0.14);
+  --success-border: rgba(98, 196, 124, 0.36);
+
+  --warning: #e0ad48;
+  --warning-subtle: rgba(224, 173, 72, 0.14);
+  --warning-border: rgba(224, 173, 72, 0.38);
+
+  --danger: #f0766e;
+  --danger-subtle: rgba(240, 118, 110, 0.14);
+  --danger-border: rgba(240, 118, 110, 0.36);
+
+  /* ── Code Viewer Surface ── */
+  --code-bg: #22201d;
+  --code-fg: #f3ede0;
+  --code-border: #514c45;
+
+  /* ── Activity Heatmap (warm-friendly emerald scale on dark charcoal) ── */
+  --heatmap-lvl0: #252422;
+  --heatmap-lvl0-border: #3c3833;
+  --heatmap-lvl1: #234730;
+  --heatmap-lvl1-border: #2e5d3f;
+  --heatmap-lvl2: #2e6f42;
+  --heatmap-lvl2-border: #3a8a53;
+  --heatmap-lvl3: #439c5d;
+  --heatmap-lvl3-border: #53b36e;
+  --heatmap-lvl4: #62c47c;
+  --heatmap-lvl4-border: #7ad191;
+
+  /* ── Elevation, Overlays & Subtle Grid ── */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.36);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.56);
+  --modal-backdrop: rgba(15, 14, 12, 0.72);
+  --grid-line: rgba(204, 197, 185, 0.04);
+  --pill-counter-bg: rgba(0, 0, 0, 0.32);
+  --focus-ring: #f08052;
+  --star-high: #f0955a;
+  --star-mid: #e0ad48;
+
+  /* ── Legacy Compatibility Aliases (mapped to brand tokens) ── */
+  --bg-inset: var(--app-background-alt);
+  --bg-canvas: var(--app-background);
+  --bg-surface: var(--surface-primary);
+  --bg-raised: var(--surface-raised);
+  --bg-subtle: var(--surface-secondary);
+  --bg-hover: var(--surface-hover);
+  --bg-active: var(--surface-active);
+  --bg-sidebar: var(--app-background-alt);
+
+  --border: var(--border-default);
+  --fg: var(--text-primary);
+  --fg-muted: var(--text-secondary);
+
+  --accent: var(--accent-primary);
+  --accent-emphasis: var(--accent-hover);
+  --accent-subtle-fg: var(--accent-text);
+
+  --cyber: var(--accent-primary);
+  --cyber-text: var(--accent-text);
+  --cyber-subtle: var(--accent-subtle);
+  --cyber-border: var(--accent-border);
+  --cyber-glow: 0 0 0 1px rgba(235, 107, 59, 0.28);
+  --cyber-glow-strong: 0 0 0 1px rgba(240, 128, 82, 0.45);
+
+  --violet: var(--tertiary-accent);
+  --violet-subtle: var(--tertiary-accent-subtle);
+  --violet-border: var(--tertiary-accent-border);
+}

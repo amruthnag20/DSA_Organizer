@@ -20,7 +20,9 @@ import {
   type ProblemDetail,
   type SearchFilterOptions,
   type SearchFilters,
+  type UpdateProblemMetadataResult,
 } from "../bridge";
+import { EditProblemModal } from "../components/dashboard/EditProblemModal";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -105,8 +107,7 @@ export const Search: React.FC<SearchPageProps> = ({ repoPath }) => {
   const [filterLanguage, setFilterLanguage] = useState("");
   const [filterImportance, setFilterImportance] = useState("");
   const [activeTag, setActiveTag] = useState("");
-  const [activeConcept, setActiveConcept] = useState("");
-  const [activeDS, setActiveDS] = useState("");
+  const [hoverImportance, setHoverImportance] = useState<number>(0);
 
   // Results state
   const [results, setResults] = useState<ProblemRecord[]>([]);
@@ -134,6 +135,7 @@ export const Search: React.FC<SearchPageProps> = ({ repoPath }) => {
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [openFileStatus, setOpenFileStatus] = useState<string | null>(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const openFileTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Run search whenever filters change
@@ -148,8 +150,6 @@ export const Search: React.FC<SearchPageProps> = ({ repoPath }) => {
       if (filterLanguage) filters.language = filterLanguage;
       if (filterImportance) filters.importance = filterImportance;
       if (activeTag) filters.tags = activeTag;
-      if (activeConcept) filters.concepts = activeConcept;
-      if (activeDS) filters.data_structures = activeDS;
 
       const resp = await searchProblems(filters, repoPath);
       if (resp.ok && resp.data) {
@@ -167,7 +167,7 @@ export const Search: React.FC<SearchPageProps> = ({ repoPath }) => {
       setLoading(false);
       setInitialLoad(false);
     }
-  }, [query, filterCategory, filterPlatform, filterLanguage, filterImportance, activeTag, activeConcept, activeDS, repoPath]);
+  }, [query, filterCategory, filterPlatform, filterLanguage, filterImportance, activeTag, repoPath]);
 
   useEffect(() => {
     runSearch();
@@ -228,6 +228,31 @@ export const Search: React.FC<SearchPageProps> = ({ repoPath }) => {
     setPreview(null);
     setPreviewError(null);
     setOpenFileStatus(null);
+    setIsEditModalOpen(false);
+  };
+
+  const handleEditSaved = async (result: UpdateProblemMetadataResult) => {
+    setIsEditModalOpen(false);
+    const nextPath = result.file_path || selectedFile;
+    if (nextPath) {
+      setSelectedFile(nextPath);
+      if (result.problem) {
+        setPreview(result.problem);
+      } else {
+        try {
+          const resp = await getProblemDetails(nextPath, repoPath);
+          if (resp.ok && resp.data?.success && resp.data.problem) {
+            setPreview(resp.data.problem);
+          }
+        } catch {
+          // Preview refresh errors are non-fatal; search refresh still runs
+        }
+      }
+    }
+    setOpenFileStatus("\u2713 " + (result.message || "Metadata updated."));
+    if (openFileTimerRef.current) clearTimeout(openFileTimerRef.current);
+    openFileTimerRef.current = setTimeout(() => setOpenFileStatus(null), 4000);
+    await runSearch();
   };
 
   const handleOpenFile = async () => {
@@ -253,14 +278,30 @@ export const Search: React.FC<SearchPageProps> = ({ repoPath }) => {
     setFilterPlatform("");
     setFilterLanguage("");
     setFilterImportance("");
+    setHoverImportance(0);
     setActiveTag("");
-    setActiveConcept("");
-    setActiveDS("");
   };
 
   const hasFilters =
     rawQuery || filterCategory || filterPlatform || filterLanguage ||
-    filterImportance || activeTag || activeConcept || activeDS;
+    filterImportance || activeTag;
+
+  const selectedImportanceNum = Number(filterImportance) || 0;
+  const displayedImportanceNum = hoverImportance || selectedImportanceNum;
+
+  const handleStarKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, value: number) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+      e.preventDefault();
+      setFilterImportance(String(Math.min(5, value + 1)));
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+      e.preventDefault();
+      const next = value - 1;
+      setFilterImportance(next >= 1 ? String(next) : "");
+    } else if (e.key === "Escape" || e.key === "Backspace" || e.key === "Delete") {
+      e.preventDefault();
+      setFilterImportance("");
+    }
+  };
 
   const SortTh: React.FC<{ field: SortField; label: string }> = ({ field, label }) => (
     <th
@@ -294,108 +335,159 @@ export const Search: React.FC<SearchPageProps> = ({ repoPath }) => {
         </div>
       </div>
 
-      <div className="search-layout">
-        {/* Left: Filters panel */}
-        <aside className="search-filters-panel">
-          <div className="search-filters-header">
-            <span className="search-filters-title">// FILTERS</span>
-            {hasFilters && (
-              <button className="search-clear-all-btn" onClick={clearAllFilters}>
-                Clear all
-              </button>
-            )}
-          </div>
-
-        {/* Text search */}
-        <div className="search-filter-group">
-          <label className="search-filter-label" htmlFor="search-query-input">Search</label>
-          <div className="search-input-wrapper">
-            <span className="search-icon">&#128269;</span>
+      {/* Section B — Prominent Search Bar & Compact Horizontal Filters */}
+      <section className="search-toolbar-panel" aria-label="Search and filter controls">
+        {/* Main full-width search bar */}
+        <div className="search-bar-row">
+          <div className="search-input-wrapper search-input-wrapper--prominent">
+            <span className="search-icon" aria-hidden="true">&#128269;</span>
             <input
               id="search-query-input"
-              className="search-query-input"
+              className="search-query-input search-query-input--prominent"
               type="text"
-              placeholder="Title, platform, concepts..."
+              placeholder="Search problem title, platform, concepts, tags and more..."
               value={rawQuery}
               onChange={(e) => setRawQuery(e.target.value)}
             />
             {rawQuery && (
-              <button className="search-input-clear" onClick={() => setRawQuery("")}>
+              <button
+                type="button"
+                className="search-input-clear"
+                onClick={() => setRawQuery("")}
+                aria-label="Clear search query"
+                title="Clear search"
+              >
                 &#215;
               </button>
             )}
           </div>
+          {hasFilters && (
+            <button
+              type="button"
+              className="action-btn secondary-action-btn search-toolbar-clear-btn"
+              onClick={clearAllFilters}
+            >
+              Clear all
+            </button>
+          )}
         </div>
 
-        {/* Category */}
-        <div className="search-filter-group">
-          <label className="search-filter-label" htmlFor="filter-category">Category</label>
-          <select
-            id="filter-category"
-            className="search-select"
-            value={filterCategory}
-            onChange={(e) => setFilterCategory(e.target.value)}
-          >
-            <option value="">All Categories</option>
-            {filterOptions.categories.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
+        {/* Compact horizontal filters row: Category | Platform | Language | Importance */}
+        <div className="search-controls-row">
+          <div className="search-inline-control">
+            <label className="search-filter-label" htmlFor="filter-category">Category</label>
+            <select
+              id="filter-category"
+              className="search-select"
+              value={filterCategory}
+              onChange={(e) => setFilterCategory(e.target.value)}
+            >
+              <option value="">All Categories</option>
+              {filterOptions.categories.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="search-inline-control">
+            <label className="search-filter-label" htmlFor="filter-platform">Platform</label>
+            <select
+              id="filter-platform"
+              className="search-select"
+              value={filterPlatform}
+              onChange={(e) => setFilterPlatform(e.target.value)}
+            >
+              <option value="">All Platforms</option>
+              {filterOptions.platforms.map((p) => (
+                <option key={p} value={p}>{p}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="search-inline-control">
+            <label className="search-filter-label" htmlFor="filter-language">Language</label>
+            <select
+              id="filter-language"
+              className="search-select"
+              value={filterLanguage}
+              onChange={(e) => setFilterLanguage(e.target.value)}
+            >
+              <option value="">All Languages</option>
+              {filterOptions.languages.map((l) => (
+                <option key={l} value={l}>{l}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Interactive 1–5 Star Selector for Importance (exact match) */}
+          <div className="search-inline-control search-importance-control">
+            <span className="search-filter-label" id="filter-importance-label">
+              Importance
+            </span>
+            <div
+              className="star-filter-bar"
+              onMouseLeave={() => setHoverImportance(0)}
+            >
+              <div
+                className="star-selector"
+                role="radiogroup"
+                aria-labelledby="filter-importance-label"
+              >
+                {[1, 2, 3, 4, 5].map((n) => {
+                  const isFilled = n <= displayedImportanceNum;
+                  const isSelected = selectedImportanceNum === n;
+                  return (
+                    <button
+                      key={n}
+                      id={`filter-importance-star-${n}`}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      aria-label={`Importance ${n} ${n === 1 ? "star" : "stars"}`}
+                      title={`Filter exact importance ${n}${isSelected ? " (click to clear)" : ""}`}
+                      className={
+                        "star-selector-btn" +
+                        (isFilled ? " is-filled" : "") +
+                        (isSelected ? " is-selected" : "")
+                      }
+                      onMouseEnter={() => setHoverImportance(n)}
+                      onFocus={() => setHoverImportance(n)}
+                      onBlur={() => setHoverImportance(0)}
+                      onClick={() =>
+                        setFilterImportance(isSelected ? "" : String(n))
+                      }
+                      onKeyDown={(e) => handleStarKeyDown(e, n)}
+                    >
+                      {isFilled ? "★" : "☆"}
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="star-filter-status">
+                {selectedImportanceNum > 0 ? `${selectedImportanceNum} / 5` : "Any"}
+              </span>
+              {selectedImportanceNum > 0 && (
+                <button
+                  type="button"
+                  className="search-clear-all-btn star-clear-btn"
+                  onClick={() => {
+                    setFilterImportance("");
+                    setHoverImportance(0);
+                  }}
+                  aria-label="Clear importance filter"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
         </div>
 
-        {/* Platform */}
-        <div className="search-filter-group">
-          <label className="search-filter-label" htmlFor="filter-platform">Platform</label>
-          <select
-            id="filter-platform"
-            className="search-select"
-            value={filterPlatform}
-            onChange={(e) => setFilterPlatform(e.target.value)}
-          >
-            <option value="">All Platforms</option>
-            {filterOptions.platforms.map((p) => (
-              <option key={p} value={p}>{p}</option>
-            ))}
-          </select>
-        </div>
-
-        {/* Language */}
-        <div className="search-filter-group">
-          <label className="search-filter-label" htmlFor="filter-language">Language</label>
-          <select
-            id="filter-language"
-            className="search-select"
-            value={filterLanguage}
-            onChange={(e) => setFilterLanguage(e.target.value)}
-          >
-            <option value="">All Languages</option>
-            {filterOptions.languages.map((l) => (
-              <option key={l} value={l}>{l}</option>
-            ))}
-          </select>
-        </div>
-
-        {/* Importance */}
-        <div className="search-filter-group">
-          <label className="search-filter-label" htmlFor="filter-importance">Importance</label>
-          <select
-            id="filter-importance"
-            className="search-select"
-            value={filterImportance}
-            onChange={(e) => setFilterImportance(e.target.value)}
-          >
-            <option value="">Any</option>
-            {[5, 4, 3, 2, 1].map((n) => (
-              <option key={n} value={String(n)}>{"★".repeat(n)} ({n})</option>
-            ))}
-          </select>
-        </div>
-
-        {/* Tags */}
+        {/* Compact Tag Chips Row */}
         {filterOptions.tags.length > 0 && (
-          <div className="search-filter-group">
-            <label className="search-filter-label">Tags</label>
-            <div className="search-chip-group">
+          <div className="search-tags-row">
+            <span className="search-filter-label search-tags-label">Tags</span>
+            <div className="search-chip-group search-chip-group--horizontal">
               {filterOptions.tags.map((tag) => (
                 <Chip
                   key={tag}
@@ -407,42 +499,10 @@ export const Search: React.FC<SearchPageProps> = ({ repoPath }) => {
             </div>
           </div>
         )}
+      </section>
 
-        {/* Concepts */}
-        {filterOptions.concepts.length > 0 && (
-          <div className="search-filter-group">
-            <label className="search-filter-label">Concepts</label>
-            <div className="search-chip-group">
-              {filterOptions.concepts.map((c) => (
-                <Chip
-                  key={c}
-                  label={c}
-                  selected={activeConcept === c}
-                  onToggle={() => setActiveConcept(activeConcept === c ? "" : c)}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Data Structures */}
-        {filterOptions.data_structures.length > 0 && (
-          <div className="search-filter-group">
-            <label className="search-filter-label">Data Structures</label>
-            <div className="search-chip-group">
-              {filterOptions.data_structures.map((ds) => (
-                <Chip
-                  key={ds}
-                  label={ds}
-                  selected={activeDS === ds}
-                  onToggle={() => setActiveDS(activeDS === ds ? "" : ds)}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-      </aside>
-
+      {/* Section C — Full-Width Problem Results + Slide-In Details Preview */}
+      <div className="search-layout search-layout--vertical">
       {/* Center: Results table */}
       <section className="search-results-section">
         <div className="search-results-header">
@@ -688,19 +748,42 @@ export const Search: React.FC<SearchPageProps> = ({ repoPath }) => {
                 {openFileStatus}
               </div>
             )}
-            <button
-              id="search-open-file-btn"
-              className="search-open-file-btn"
-              onClick={handleOpenFile}
-              disabled={!preview}
-              title="Open with system application (Windows Open With)"
-            >
-              &#128194; Open File
-            </button>
+            <div className="search-preview-actions">
+              <button
+                id="search-edit-btn"
+                className="action-btn secondary-action-btn search-edit-btn"
+                onClick={() => setIsEditModalOpen(true)}
+                disabled={!preview || previewLoading}
+                title="Edit problem metadata without opening the file"
+              >
+                Edit
+              </button>
+              <button
+                id="search-open-file-btn"
+                className="search-open-file-btn"
+                onClick={handleOpenFile}
+                disabled={!preview}
+                title="Open with system application (Windows Open With)"
+              >
+                &#128194; Open File
+              </button>
+            </div>
           </div>
         </aside>
       )}
       </div>
+
+      {/* Shared Edit Problem Modal */}
+      <EditProblemModal
+        isOpen={isEditModalOpen}
+        filePath={preview?.file_path || selectedFile}
+        repoPath={repoPath}
+        initialTitle={preview?.title}
+        initialPlatform={preview?.platform}
+        initialLanguage={preview?.language}
+        onClose={() => setIsEditModalOpen(false)}
+        onSaved={handleEditSaved}
+      />
     </div>
   );
 };

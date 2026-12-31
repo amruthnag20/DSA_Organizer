@@ -206,6 +206,32 @@ export interface DashboardStats {
   error?: string;
 }
 
+/** Payload for updating editable metadata fields on an existing problem file. */
+export interface UpdateProblemMetadataPayload {
+  file_path: string;
+  repo_path?: string;
+  platform?: string;
+  category?: string;
+  importance?: number | string;
+  tags?: string;
+  concepts?: string;
+  data_structures?: string;
+  time_complexity?: string;
+  space_complexity?: string;
+  description?: string;
+}
+
+/** Result from update_problem_metadata bridge command. */
+export interface UpdateProblemMetadataResult {
+  success: boolean;
+  message: string;
+  error?: string | null;
+  file_path?: string;
+  rel_path?: string;
+  relocated?: boolean;
+  problem?: ProblemDetail | null;
+}
+
 /** Payload for creating a new problem file. */
 export interface AddProblemPayload {
   title: string;
@@ -411,6 +437,13 @@ export async function getProblemDetails(
     file_path: filePath,
     ...(repoPath ? { repo_path: repoPath } : {}),
   });
+}
+
+/** Safely update editable metadata fields in an existing problem file header. */
+export async function updateProblemMetadata(
+  payload: UpdateProblemMetadataPayload
+): Promise<BridgeResponse<UpdateProblemMetadataResult>> {
+  return callBridge("update_problem_metadata", payload as unknown as Record<string, unknown>);
 }
 
 /** Search and filter problems across structured metadata. */

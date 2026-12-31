@@ -21,6 +21,7 @@ import {
   type RepositoryStatus,
   type ProjectConfig,
 } from "../bridge";
+import { AppearanceSection } from "../components/settings/AppearanceSection";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -420,26 +421,40 @@ export const Repo: React.FC<RepoPageProps> = ({ repoPath, onConfigUpdated }) => 
             <h1 className="page-header-title">Repository & Git Control</h1>
           </div>
           <p className="page-header-subtitle">
-            Local repository path configuration, Git synchronization, and working tree management
+            Local repository path configuration, Git synchronization, working tree management, and appearance settings
           </p>
         </div>
       </div>
 
-      <div className="repo-layout">
-        {/* ── Left column: configuration + overview + status ── */}
+      <div className="repo-layout repo-layout--grid">
+        {/* ── Left column (68%): Repository Configuration + Working Tree + Activity Log ── */}
         <div className="repo-main-col">
 
-        {/* ── 1. Repository Configuration Card (Phase 5.1) ── */}
+        {/* ── 1. Consolidated Repository Configuration Card ── */}
         <div className="repo-card repo-card--config">
           <div className="repo-card-header">
             <span className="repo-card-title">Repository Configuration</span>
-            {hasPendingChanges && (
-              <span className="repo-count-badge repo-count-modified">Unsaved Changes</span>
-            )}
+            <div className="repo-card-header-actions">
+              {hasPendingChanges && (
+                <span className="repo-count-badge repo-count-modified">Unsaved Changes</span>
+              )}
+              <button
+                className={"repo-refresh-btn" + (loading ? " repo-refresh-btn--spin" : "")}
+                onClick={() => {
+                  loadConfigData();
+                  loadStatus();
+                }}
+                disabled={loading || busy}
+                title="Refresh repository status"
+                aria-label="Refresh repository status"
+              >
+                &#8635;
+              </button>
+            </div>
           </div>
 
           <div className="repo-config-body">
-            {/* Local Repository Path */}
+            {/* Local Repository Path + Inline Validity + Change Repository */}
             <div className="repo-config-group">
               <div className="repo-config-header-row">
                 <label className="repo-config-label" htmlFor="repo-path-display">
@@ -459,6 +474,23 @@ export const Repo: React.FC<RepoPageProps> = ({ repoPath, onConfigUpdated }) => 
                   <span className="repo-path-icon">&#128194;</span>
                   <span className="repo-path-text">{displayPath || "No repository configured"}</span>
                 </div>
+
+                {(pathValidation || status) && (
+                  <span
+                    className={
+                      "repo-inline-validity " +
+                      ((pendingPath ? pathValidation?.valid : (status?.repo_valid ?? pathValidation?.valid))
+                        ? "is-valid"
+                        : "is-invalid")
+                    }
+                    title={pathValidation?.text || status?.error || ""}
+                  >
+                    {(pendingPath ? pathValidation?.valid : (status?.repo_valid ?? pathValidation?.valid))
+                      ? "Valid \u2713"
+                      : "Invalid \u2717"}
+                  </span>
+                )}
+
                 <button
                   id="repo-browse-btn"
                   type="button"
@@ -471,9 +503,9 @@ export const Repo: React.FC<RepoPageProps> = ({ repoPath, onConfigUpdated }) => 
                 </button>
               </div>
 
-              {pathValidation && (
-                <div className={"repo-field-hint " + (pathValidation.valid ? "hint-ok" : "hint-err")}>
-                  {pathValidation.valid ? "\u2713 " : "\u2717 "}
+              {pathValidation && !pathValidation.valid && (
+                <div className="repo-field-hint hint-err">
+                  {"\u2717 "}
                   {pathValidation.text}
                 </div>
               )}
@@ -510,6 +542,74 @@ export const Repo: React.FC<RepoPageProps> = ({ repoPath, onConfigUpdated }) => 
               <div className="repo-field-desc">
                 Configured upstream Git remote for staging, committing, and pushing solutions.
               </div>
+            </div>
+
+            {/* Compact Repository Information Strip (replaces separate Overview card) */}
+            <div className="repo-meta-strip">
+              <div className="repo-meta-strip-header">
+                <span className="repo-config-label">Repository Information</span>
+              </div>
+
+              {loading && !status && (
+                <div className="repo-loading repo-loading--compact">Loading repository status...</div>
+              )}
+
+              {statusError && !status && (
+                <div className="repo-error-block repo-error-block--compact">&#9888; {statusError}</div>
+              )}
+
+              {status && (
+                <div className="repo-compact-info-grid">
+                  <div className="repo-compact-info-item">
+                    <span className="repo-info-label">Git Version</span>
+                    <span className="repo-info-value">
+                      {status.git_available ? (
+                        <StatusBadge ok={true} label={status.git_version || "Available"} />
+                      ) : (
+                        <StatusBadge ok={false} label="Not installed" />
+                      )}
+                    </span>
+                  </div>
+
+                  <div className="repo-compact-info-item">
+                    <span className="repo-info-label">Current Branch</span>
+                    <span className="repo-info-value">
+                      {status.branch ? (
+                        <span className="repo-branch-badge">&#9889; {status.branch}</span>
+                      ) : (
+                        <span className="repo-path-val">—</span>
+                      )}
+                    </span>
+                  </div>
+
+                  <div className="repo-compact-info-item">
+                    <span className="repo-info-label">Remote</span>
+                    <span className="repo-info-value repo-remote-name-inline">
+                      {(status.remote_url || configuredRemote) ? (
+                        <span className="repo-remote-url">{status.remote_name || "origin"}</span>
+                      ) : (
+                        <span className="repo-path-val">None</span>
+                      )}
+                    </span>
+                  </div>
+
+                  {status.git_available && (
+                    <div className="repo-compact-info-item">
+                      <span className="repo-info-label">Repository</span>
+                      <span className="repo-info-value">
+                        <StatusBadge
+                          ok={status.is_git_repo}
+                          label={status.is_git_repo ? "Git repository" : "Not a Git repo"}
+                        />
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {status?.error && (
+                <div className="repo-error-inline repo-error-inline--compact">&#9888; {status.error}</div>
+              )}
             </div>
 
             {/* Feedback Notice */}
@@ -553,104 +653,7 @@ export const Repo: React.FC<RepoPageProps> = ({ repoPath, onConfigUpdated }) => 
           </div>
         </div>
 
-        {/* ── 2. Repository Overview Card ── */}
-        <div className="repo-card">
-          <div className="repo-card-header">
-            <span className="repo-card-title">Repository Overview</span>
-            <button
-              className={"repo-refresh-btn" + (loading ? " repo-refresh-btn--spin" : "")}
-              onClick={() => {
-                loadConfigData();
-                loadStatus();
-              }}
-              disabled={loading || busy}
-              title="Refresh repository status"
-            >
-              &#8635;
-            </button>
-          </div>
-
-          {loading && !status && (
-            <div className="repo-loading">Loading repository status...</div>
-          )}
-
-          {statusError && !status && (
-            <div className="repo-error-block">&#9888; {statusError}</div>
-          )}
-
-          {status && (
-            <div className="repo-info-grid">
-              <span className="repo-info-label">Path</span>
-              <span className="repo-info-value repo-path-val" title={status.repo_path}>
-                {status.repo_path}
-              </span>
-
-              <span className="repo-info-label">Valid</span>
-              <span className="repo-info-value">
-                <StatusBadge ok={status.repo_valid} label={status.repo_valid ? "Valid" : "Invalid"} />
-              </span>
-
-              <span className="repo-info-label">Git</span>
-              <span className="repo-info-value">
-                {status.git_available ? (
-                  <StatusBadge ok={true} label={status.git_version || "Available"} />
-                ) : (
-                  <StatusBadge ok={false} label="Not installed" />
-                )}
-              </span>
-
-              {status.git_available && (
-                <>
-                  <span className="repo-info-label">Repository</span>
-                  <span className="repo-info-value">
-                    <StatusBadge
-                      ok={status.is_git_repo}
-                      label={status.is_git_repo ? "Git repository" : "Not a Git repo"}
-                    />
-                  </span>
-                </>
-              )}
-
-              {status.branch && (
-                <>
-                  <span className="repo-info-label">Branch</span>
-                  <span className="repo-info-value">
-                    <span className="repo-branch-badge">&#9889; {status.branch}</span>
-                  </span>
-                </>
-              )}
-
-              {(status.remote_url || configuredRemote) && (
-                <>
-                  <span className="repo-info-label">Remote</span>
-                  <span className="repo-info-value repo-remote-val" title={status.remote_url || configuredRemote}>
-                    <span className="repo-remote-name">{status.remote_name || "origin"}</span>
-                    <span className="repo-remote-url">{status.remote_url || configuredRemote}</span>
-                  </span>
-                </>
-              )}
-
-              {status.is_git_repo && (
-                <>
-                  <span className="repo-info-label">Status</span>
-                  <span className="repo-info-value">
-                    {status.is_clean ? (
-                      <StatusBadge ok={true} label="Clean" />
-                    ) : (
-                      <StatusBadge ok={false} label="Has changes" />
-                    )}
-                  </span>
-                </>
-              )}
-            </div>
-          )}
-
-          {status?.error && (
-            <div className="repo-error-inline">&#9888; {status.error}</div>
-          )}
-        </div>
-
-        {/* ── 3. Working tree status card ── */}
+        {/* ── 2. Working Tree Card ── */}
         {status?.is_git_repo && (
           <div className="repo-card">
             <div className="repo-card-header">
@@ -693,12 +696,45 @@ export const Repo: React.FC<RepoPageProps> = ({ repoPath, onConfigUpdated }) => 
             )}
           </div>
         )}
+
+        {/* ── 3. Activity Log Card ── */}
+        <div className="repo-card repo-card--log">
+          <div className="repo-card-header">
+            <span className="repo-card-title">Activity Log</span>
+            {log.length > 0 && (
+              <button
+                className="repo-log-clear-btn"
+                onClick={() => setLog([])}
+                title="Clear activity log"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+
+          <div className="repo-log" ref={logRef}>
+            {log.length === 0 ? (
+              <div className="repo-log-empty">No operations recorded this session.</div>
+            ) : (
+              log.map((entry) => (
+                <div
+                  key={entry.id}
+                  className={"repo-log-entry " + (entry.ok ? "repo-log-entry--ok" : "repo-log-entry--err")}
+                >
+                  <span className="repo-log-ts">{entry.timestamp}</span>
+                  <span className={"repo-log-dot " + (entry.ok ? "log-dot--ok" : "log-dot--err")} />
+                  <span className="repo-log-text">{entry.text}</span>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
       </div>
 
-      {/* ── Right column: Git actions + activity log ── */}
+      {/* ── Right column (32%): Git Operations + Appearance ── */}
       <div className="repo-actions-col">
 
-        {/* ── 4. Git operations card ── */}
+        {/* ── 4. Git Operations Card ── */}
         {status?.is_git_repo && (
           <div className="repo-card">
             <div className="repo-card-header">
@@ -830,38 +866,8 @@ export const Repo: React.FC<RepoPageProps> = ({ repoPath, onConfigUpdated }) => 
           </div>
         )}
 
-        {/* ── 5. Activity Log ── */}
-        <div className="repo-card repo-card--log">
-          <div className="repo-card-header">
-            <span className="repo-card-title">Activity Log</span>
-            {log.length > 0 && (
-              <button
-                className="repo-log-clear-btn"
-                onClick={() => setLog([])}
-                title="Clear activity log"
-              >
-                Clear
-              </button>
-            )}
-          </div>
-
-          <div className="repo-log" ref={logRef}>
-            {log.length === 0 ? (
-              <div className="repo-log-empty">No operations recorded this session.</div>
-            ) : (
-              log.map((entry) => (
-                <div
-                  key={entry.id}
-                  className={"repo-log-entry " + (entry.ok ? "repo-log-entry--ok" : "repo-log-entry--err")}
-                >
-                  <span className="repo-log-ts">{entry.timestamp}</span>
-                  <span className={"repo-log-dot " + (entry.ok ? "log-dot--ok" : "log-dot--err")} />
-                  <span className="repo-log-text">{entry.text}</span>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
+        {/* ── 5. Appearance / Theme Preference Card ── */}
+        <AppearanceSection />
 
       </div>
     </div>

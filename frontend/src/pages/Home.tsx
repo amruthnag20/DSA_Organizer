@@ -4,7 +4,9 @@ import {
   scanRepository,
   type DashboardStats,
   type ProblemRecord,
+  type ScanResult,
 } from "../bridge";
+import { rescanAndRefreshDashboard } from "../rescanWorkflow";
 import { StatCard } from "../components/dashboard/StatCard";
 import { CategoryBreakdown } from "../components/dashboard/CategoryBreakdown";
 import { RecentProblems } from "../components/dashboard/RecentProblems";
@@ -12,6 +14,7 @@ import { ActivityHeatmap } from "../components/dashboard/ActivityHeatmap";
 import { AddProblemModal } from "../components/dashboard/AddProblemModal";
 import { CategoryDetailView } from "../components/dashboard/CategoryDetailView";
 import { ProblemDetailModal } from "../components/dashboard/ProblemDetailModal";
+import { RescanModal } from "../components/dashboard/RescanModal";
 
 interface HomeProps {
   repoPath?: string;
@@ -23,6 +26,8 @@ export const Home: React.FC<HomeProps> = ({ repoPath, resetViewTrigger }) => {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [rescanLoading, setRescanLoading] = useState<boolean>(false);
+  const [isRescanModalOpen, setIsRescanModalOpen] = useState<boolean>(false);
+  const [rescanResult, setRescanResult] = useState<ScanResult | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<{
@@ -41,6 +46,8 @@ export const Home: React.FC<HomeProps> = ({ repoPath, resetViewTrigger }) => {
       setSelectedCategory(null);
       setSelectedProblem(null);
       setIsDetailOpen(false);
+      setIsAddModalOpen(false);
+      setIsRescanModalOpen(false);
     }
   }, [resetViewTrigger]);
 
@@ -70,26 +77,27 @@ export const Home: React.FC<HomeProps> = ({ repoPath, resetViewTrigger }) => {
     setRescanLoading(true);
     setActionNotice({ type: "info", message: "Scanning repository for source files..." });
     try {
-      const scanResp = await scanRepository(repoPath);
-      if (scanResp.ok && scanResp.data && scanResp.data.success) {
-        const total = scanResp.data.total_problems;
+      const result = await rescanAndRefreshDashboard(repoPath, scanRepository, getDashboardStats);
+      if (result.status === "success") {
+        // Refresh all dashboard panels using the backend's current repository scan.
+        setStats(result.dashboard);
+        setRescanResult(result.scanResult);
+        setIsRescanModalOpen(true);
+        setError(null);
+        const total = result.dashboard.total_problems;
         setActionNotice({
           type: "success",
           message: `Rescan complete: ${total} problem${total === 1 ? "" : "s"} recognized.`,
         });
-        // Refresh dashboard data across all cards, categories, recent problems, and heatmap
-        const statsResp = await getDashboardStats(repoPath);
-        if (statsResp.ok && statsResp.data && statsResp.data.success) {
-          setStats(statsResp.data);
-        }
-      } else {
-        const err =
-          scanResp.error ||
-          scanResp.data?.error ||
-          "Rescan failed. Check configured repository path.";
+      } else if (result.status === "refresh-failed") {
         setActionNotice({
           type: "error",
-          message: `Rescan failed: ${err}`,
+          message: `Repository scan completed, but dashboard refresh failed: ${result.error}`,
+        });
+      } else {
+        setActionNotice({
+          type: "error",
+          message: `Rescan failed: ${result.error}`,
         });
       }
     } catch (err: unknown) {
@@ -98,6 +106,11 @@ export const Home: React.FC<HomeProps> = ({ repoPath, resetViewTrigger }) => {
     } finally {
       setRescanLoading(false);
     }
+  };
+
+  const handleRescanDashboardUpdated = (updatedStats: DashboardStats) => {
+    setStats(updatedStats);
+    setError(null);
   };
 
   const handleAddProblem = () => {
@@ -206,81 +219,78 @@ export const Home: React.FC<HomeProps> = ({ repoPath, resetViewTrigger }) => {
             </div>
           )}
 
-          {/* 4 Stat Cards Row with Stagger 1 */}
-          <div className="stats-cards-grid stagger-1">
-            <StatCard
-              title="Total Problems"
-              value={stats?.total_problems ?? 0}
-              subtitle="Recognized solutions"
-              accentColor="var(--cyber-text)"
-            />
-            <StatCard
-              title="This Week"
-              value={stats?.this_week ?? 0}
-              subtitle="Mon → Sun activity"
-              accentColor="var(--accent-text)"
-            />
-            <StatCard
-              title="This Month"
-              value={stats?.this_month ?? 0}
-              subtitle="Current calendar month"
-              accentColor="var(--violet)"
-            />
-            <StatCard
-              title="Current Streak"
-              value={`${stats?.current_streak ?? 0} ${
-                stats?.current_streak === 1 ? "day" : "days"
-              }`}
-              subtitle={`Best: ${stats?.longest_streak ?? 0} ${
-                stats?.longest_streak === 1 ? "day" : "days"
-              }`}
-              accentColor="var(--success)"
-            />
-          </div>
+          {/* Two-Column Home Layout: Main Activity (Left) + Quick Overview (Right) */}
+          <div className="home-two-col-grid">
+            {/* Left Column: Recent Problems (or Empty State) + Activity Heatmap */}
+            <div className="home-left-col stagger-1">
+              {isRepoEmpty ? (
+                <div className="empty-repo-card">
+                  <div className="empty-repo-icon">📂</div>
+                  <h2 className="empty-repo-title">No DSA problems found in repository</h2>
+                  <p className="empty-repo-description">
+                    Add your first DSA problem to start building your recorded repository
+                    activity and dashboard metrics.
+                  </p>
+                  <div className="empty-repo-actions">
+                    <button
+                      className="action-btn primary-action-btn"
+                      onClick={handleAddProblem}
+                    >
+                      + Add First Problem
+                    </button>
+                    <button
+                      className="action-btn secondary-action-btn"
+                      onClick={handleRescan}
+                      disabled={rescanLoading}
+                    >
+                      {rescanLoading ? "Rescanning..." : "↺ Rescan Repository"}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <RecentProblems
+                  problems={stats.recent_problems || []}
+                  onSelectProblem={handleOpenProblem}
+                />
+              )}
 
-          {/* Main Content Area: Data vs Empty State with Stagger 2 */}
-          {isRepoEmpty ? (
-            <div className="empty-repo-card stagger-2">
-              <div className="empty-repo-icon">📂</div>
-              <h2 className="empty-repo-title">No DSA problems found in repository</h2>
-              <p className="empty-repo-description">
-                Add your first DSA problem to start building your recorded repository
-                activity and dashboard metrics.
-              </p>
-              <div className="empty-repo-actions">
-                <button
-                  className="action-btn primary-action-btn"
-                  onClick={handleAddProblem}
-                >
-                  + Add First Problem
-                </button>
-                <button
-                  className="action-btn secondary-action-btn"
-                  onClick={handleRescan}
-                  disabled={rescanLoading}
-                >
-                  {rescanLoading ? "Rescanning..." : "↺ Rescan Repository"}
-                </button>
-              </div>
+              <ActivityHeatmap heatmapWeeks={stats?.heatmap_weeks || []} />
             </div>
-          ) : (
-            <div className="dashboard-middle-row stagger-2">
+
+            {/* Right Column: Compact Vertical Statistics + Categories */}
+            <aside className="home-right-col stagger-2">
+              <div className="home-stats-stack" aria-label="Practice statistics">
+                <StatCard
+                  title="Total Problems"
+                  value={stats?.total_problems ?? 0}
+                  subtitle="Recognized solutions"
+                  accentColor="var(--text-primary)"
+                />
+                <StatCard
+                  title="This Week"
+                  value={stats?.this_week ?? 0}
+                  subtitle="Mon → Sun activity"
+                  accentColor="var(--secondary-accent-text)"
+                />
+                <StatCard
+                  title="Current Streak"
+                  value={`${stats?.current_streak ?? 0} ${
+                    stats?.current_streak === 1 ? "day" : "days"
+                  }`}
+                  subtitle={`Best: ${stats?.longest_streak ?? 0} ${
+                    stats?.longest_streak === 1 ? "day" : "days"
+                  }`}
+                  accentColor="var(--accent-text)"
+                />
+              </div>
+
               <CategoryBreakdown
-                categoryCounts={stats.category_counts || {}}
-                mostPracticed={stats.most_practiced_categories || []}
-                leastPracticed={stats.least_practiced_categories || []}
+                categoryCounts={stats?.category_counts || {}}
+                mostPracticed={stats?.most_practiced_categories || []}
+                leastPracticed={stats?.least_practiced_categories || []}
                 onSelectCategory={(cat) => setSelectedCategory(cat)}
               />
-              <RecentProblems
-                problems={stats.recent_problems || []}
-                onSelectProblem={handleOpenProblem}
-              />
-            </div>
-          )}
-
-          {/* Bottom Panel: Activity Heatmap with Stagger 3 */}
-          <div className="stagger-3">
-            <ActivityHeatmap heatmapWeeks={stats?.heatmap_weeks || []} />
+            </aside>
           </div>
         </>
       )}
@@ -304,6 +314,13 @@ export const Home: React.FC<HomeProps> = ({ repoPath, resetViewTrigger }) => {
         filePath={selectedProblem?.file_path || selectedProblem?.rel_path || null}
         repoPath={repoPath}
         initialTitle={selectedProblem?.title}
+      />
+      <RescanModal
+        isOpen={isRescanModalOpen}
+        onClose={() => setIsRescanModalOpen(false)}
+        repoPath={repoPath}
+        initialScanResult={rescanResult}
+        onDashboardUpdated={handleRescanDashboardUpdated}
       />
     </div>
   );

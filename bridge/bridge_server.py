@@ -292,6 +292,102 @@ def handle_open_file_with_system(args: dict) -> dict:
     return {"success": ok, "message": msg}
 
 
+def handle_update_problem_metadata(args: dict) -> dict:
+    """
+    Safely update editable metadata fields in an existing problem file's header
+    while preserving the solution code byte-for-byte.
+
+    Enforces repository boundary checks and ignores non-editable fields
+    (title, language, filename, file_path, solution_code).
+    """
+    repo_path, err = _resolve_repo(args)
+    if err:
+        return {
+            "success": False,
+            "message": err.get("error", "No configuration found"),
+            "error": err.get("error", "No configuration found"),
+        }
+
+    raw_file_path = args.get("file_path") or args.get("rel_path") or ""
+    is_valid, val_msg, valid_path = backend.validate_file_for_open(repo_path, raw_file_path)
+    if not is_valid or not valid_path:
+        return {
+            "success": False,
+            "message": val_msg,
+            "error": val_msg,
+        }
+
+    # Check whether file has a readable header before attempting normal edit
+    orig_meta = backend.parse_problem_metadata(valid_path)
+    if not orig_meta.get("valid_header") and orig_meta.get("error"):
+        msg = f"Cannot safely edit metadata for unreadable file: {orig_meta['error']}"
+        return {
+            "success": False,
+            "message": msg,
+            "error": msg,
+        }
+
+    # Allow ONLY editable metadata fields through
+    editable_keys = (
+        "platform",
+        "category",
+        "importance",
+        "tags",
+        "concepts",
+        "data_structures",
+        "time_complexity",
+        "space_complexity",
+        "description",
+    )
+    updated_fields: dict = {}
+    for key in editable_keys:
+        if key in args and args[key] is not None:
+            updated_fields[key] = args[key]
+
+    # Compute expected destination path in case category relocation occurs
+    target_category = str(updated_fields.get("category") or orig_meta.get("category") or "Uncategorized").strip()
+    if not target_category:
+        target_category = "Uncategorized"
+
+    ok, msg = backend.update_problem_metadata(valid_path, updated_fields, repo_path=repo_path)
+    if not ok:
+        return {
+            "success": False,
+            "message": msg,
+            "error": msg,
+            "file_path": str(valid_path),
+            "relocated": False,
+        }
+
+    # Resolve resulting path (handles category relocation cleanly)
+    resolved_repo = Path(repo_path).resolve()
+    cat_map = backend.build_canonical_mapping(backend.get_categories(), [])
+    canon_category = backend.canonicalize_value(target_category, cat_map)
+    dest_dir = backend.resolve_category_dir(resolved_repo, canon_category)
+    dest_file = (dest_dir / valid_path.name).resolve()
+
+    final_path = dest_file if dest_file.exists() else valid_path
+    relocated = final_path != valid_path
+
+    try:
+        rel_path = str(final_path.relative_to(resolved_repo))
+    except Exception:
+        rel_path = final_path.name
+
+    details_resp = backend.get_problem_details(final_path, resolved_repo)
+    updated_problem = details_resp.get("problem") if details_resp.get("success") else None
+
+    return {
+        "success": True,
+        "message": msg,
+        "error": None,
+        "file_path": str(final_path),
+        "rel_path": rel_path,
+        "relocated": relocated,
+        "problem": updated_problem,
+    }
+
+
 # ---------------------------------------------------------------------------
 # Repository & Git handlers
 # ---------------------------------------------------------------------------
@@ -594,6 +690,7 @@ COMMANDS = {
     "save_custom_tag":              handle_save_custom_tag,
     "get_category_view":            handle_get_category_view,
     "get_problem_details":          handle_get_problem_details,
+    "update_problem_metadata":      handle_update_problem_metadata,
     "search_problems":              handle_search_problems,
     "open_file_with_system":        handle_open_file_with_system,
     "get_repository_status":        handle_get_repository_status,

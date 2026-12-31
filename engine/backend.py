@@ -2333,11 +2333,13 @@ def update_problem_metadata(
     description = str(updated_fields.get("description") if "description" in updated_fields else parsed.get("description", "")).strip()
 
     # Complexity
-    tc = updated_fields.get("time_complexity") or parsed.get("time_complexity")
-    sc = updated_fields.get("space_complexity") or parsed.get("space_complexity")
+    tc = str(updated_fields.get("time_complexity") if "time_complexity" in updated_fields else parsed.get("time_complexity", "")).strip()
+    sc = str(updated_fields.get("space_complexity") if "space_complexity" in updated_fields else parsed.get("space_complexity", "")).strip()
 
     if not tc or not sc or tc == "Unable to determine" or sc == "Unable to determine":
-        est_tc, est_sc = analyze_complexity(solution_code, language)
+        analysis = analyze_complexity(language, solution_code)
+        est_tc = analysis.get("time_complexity", "Unable to determine")
+        est_sc = analysis.get("space_complexity", "Unable to determine")
         if not tc:
             tc = est_tc
         if not sc:
